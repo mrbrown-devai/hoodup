@@ -1,0 +1,38 @@
+name: Play a round on Sepolia
+# Plays one full round against the live contract with real encryption and decryption, then verifies it onchain.
+# A health check for the whole chain of services: Sepolia, the Zama relayer and KMS, and our contract.
+# Started by hand, by changing ops/play-round.txt, or once a day.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Marsh: 0 Tadpole, 1 Hood, 2 Cypherpunk"
+        default: "0"
+  push:
+    branches: [main]
+    paths: ["ops/play-round.txt"]
+  schedule:
+    - cron: "23 7 * * *"
+permissions:
+  contents: read
+concurrency: sepolia-deployer
+jobs:
+  round:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DEPLOYER_KEY: ${{ secrets.DEPLOYER_KEY }}
+      SEPOLIA_RPC: ${{ secrets.SEPOLIA_RPC }}
+      MODE: ${{ inputs.mode || '0' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: contracts/package-lock.json
+      - run: npm ci
+        working-directory: contracts
+      - name: Play and verify
+        run: HOODUP=$(node -p "require('../web/deployed.json').address") npx hardhat run scripts/sepolia/play.ts --network sepolia
+        working-directory: contracts

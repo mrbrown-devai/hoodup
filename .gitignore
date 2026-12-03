@@ -1,0 +1,8 @@
+node_modules
+.env*
+.burner.json
+.bob.json
+.faucet.json
+*.log
+.vercel
+.DS_Store

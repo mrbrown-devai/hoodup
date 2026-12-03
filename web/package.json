@@ -1,0 +1,11 @@
+{
+  "name": "hoodup-web",
+  "private": true,
+  "description": "Hood Up: the game page and the two small endpoints that let players play without a wallet.",
+  "dependencies": {
+    "ethers": "^6.16.0"
+  },
+  "overrides": {
+    "ws": "^8.22.3"
+  }
+}

@@ -1,0 +1,7 @@
+dev.js
+faucet.js
+README.md
+.env*
+.burner.json
+.faucet.json
+*.log

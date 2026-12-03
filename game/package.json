@@ -1,0 +1,17 @@
+{
+  "name": "hoodup-game",
+  "private": true,
+  "description": "Hood Up: the 3D game page (Three.js) and its onchain layer.",
+  "scripts": {
+    "build": "python3 build.py",
+    "build:dev": "python3 build.py dev"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "ethers": "^6.17.0",
+    "three": "^0.187.0"
+  },
+  "overrides": {
+    "ws": "^8.22.3"
+  }
+}

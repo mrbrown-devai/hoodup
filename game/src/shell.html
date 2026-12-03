@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hood Up</title>
+<style>
+/*FONTS*/
+:root{--y:#FFD208;--mint:#48E083;--red:#FF4B3A;--paper:#F6F3E8;--grey:#9d998c;--line:rgba(255,210,8,.24);--panel:rgba(2,4,3,.82)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;color:var(--paper);font-family:SG,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.hide{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:2px solid var(--y);outline-offset:3px}
+#hud{position:fixed;inset:0;pointer-events:none}
+#hud>*{pointer-events:auto}
+#top{position:absolute;left:28px;right:28px;top:22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+#brand{font:700 30px SG;letter-spacing:-.04em;display:flex;align-items:baseline;gap:12px}
+#brand b{color:var(--y)}
+#brand small{font:400 14px SG;color:var(--grey);letter-spacing:0}
+.pills{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.pill{padding:9px 16px;border:1px solid var(--line);border-radius:30px;background:var(--panel);font:400 14px SG;color:var(--grey);white-space:nowrap}
+.pill b{font:700 17px JB;color:var(--paper);margin-left:6px}
+.pill.j b{color:var(--y)}
+.ic{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font:700 15px JB;color:var(--y)}
+.ic.off{color:#555;text-decoration:line-through}
+#hint{position:absolute;left:0;right:0;top:86px;text-align:center;font:500 17px SG;color:var(--paper);text-shadow:0 2px 14px #000,0 0 3px #000;pointer-events:none;padding:0 20px}
+.box{position:absolute;left:28px;bottom:28px;width:330px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px 22px;display:none}
+.box.on{display:block}
+.box h4{font:500 15px SG;color:var(--grey);margin-bottom:10px}
+.chips{display:flex;gap:10px}
+.chip{flex:1;height:54px;border-radius:13px;border:1px solid rgba(246,243,232,.2);font:700 21px JB}
+.chip.on,.diff.on{background:var(--y);border-color:var(--y);color:#000}
+.diff{flex:1;height:46px;border-radius:12px;border:1px solid rgba(246,243,232,.2);font:700 15px SG}
+#shards{display:flex;gap:6px}
+#shards i{width:16px;height:16px;transform:rotate(45deg);background:#2a2820;margin:0 3px}
+#shards i.on{background:var(--y);box-shadow:0 0 12px var(--y)}
+#mapbox{position:absolute;right:28px;top:84px;width:214px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:14px 16px 10px;display:none}
+#mapbox.on{display:block}
+#mapbox h4{font:500 13px SG;color:var(--grey);margin-bottom:4px}
+#map{width:180px;height:198px;display:block}
+#flyers{position:fixed;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.flyer{position:absolute;left:0;top:0;font:700 34px SG;letter-spacing:-.02em;text-shadow:0 0 18px currentColor,0 2px 10px #000;will-change:transform}
+@keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.55);filter:brightness(1.8)}100%{transform:scale(1)}}
+.pop{animation:pop .45s ease-out;transform-origin:center;display:inline-flex}
+#mult.pop,#bonus.pop{display:inline-block}
+.cta{width:100%;height:60px;border-radius:15px;background:var(--y);color:#000;font:700 20px SG;margin-top:16px;letter-spacing:-.01em}
+.cta:disabled{background:transparent;color:#5d5a50;border:1px solid rgba(246,243,232,.15);cursor:default}
+.note{font:400 13px SG;color:var(--grey);margin-top:12px;line-height:1.4}
+#mult{font:700 70px SG;letter-spacing:-.045em;line-height:1;color:var(--y)}
+#depth{display:flex;gap:4px;margin:14px 0 6px}
+#depth i{flex:1;height:8px;border-radius:4px;background:#24231d}
+#depth i.on{background:var(--y)}
+#depth i.goal{flex:1.6;background:#3a3000;box-shadow:inset 0 0 0 1px var(--y)}
+#depth i.goal.on{background:var(--mint);box-shadow:none}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid rgba(246,243,232,.09);font:400 15px SG;color:var(--grey)}
+.row b{font:700 17px JB;color:var(--paper)}
+#sh{display:flex;gap:6px}
+#sh i{width:20px;height:24px;background:#2a2820;clip-path:polygon(0 0,100% 0,100% 55%,50% 100%,0 55%)}
+#sh i.on{background:var(--y)}
+#logbox{position:absolute;right:28px;bottom:28px;width:350px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px 20px;min-height:150px}
+#logbox h4{font:500 13px SG;color:var(--grey);margin-bottom:6px}
+#log div{font:400 13.5px JB;line-height:1.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#log .y{color:var(--y)}#log .g{color:var(--mint)}#log .r{color:var(--red)}
+#proto{position:absolute;left:0;right:0;bottom:8px;text-align:center;font:400 12px SG;color:#6d6a60;pointer-events:none}
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.6);padding:20px;z-index:5}
+.modal.on{display:flex}
+.card{width:min(720px,100%);background:#050604;border:1.5px solid var(--y);border-radius:26px;padding:30px 34px;box-shadow:0 0 110px rgba(255,210,8,.2);max-height:92vh;overflow:auto}
+.who{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.who img{width:64px;height:64px;border-radius:50%;border:2px solid var(--y);object-fit:cover;object-position:50% 18%;background:#000}
+.who b{font:700 22px SG;color:var(--y)}
+.card h3{font:700 34px SG;letter-spacing:-.025em;line-height:1.1;margin-bottom:18px}
+.ans{display:flex;align-items:center;gap:16px;width:100%;text-align:left;min-height:62px;border-radius:14px;border:1px solid rgba(246,243,232,.2);padding:10px 20px;margin-top:10px;font:500 20px SG}
+.ans span{font:700 18px JB;color:var(--y)}
+.ans:hover:not(:disabled){border-color:var(--y)}
+.ans.ok{border-color:var(--mint);background:rgba(72,224,131,.13)}.ans.ok span{color:var(--mint)}
+.ans.no{border-color:var(--red);background:rgba(255,75,58,.12)}
+#q-why{font:400 17px SG;color:#d2cebf;margin-top:16px;min-height:24px;line-height:1.4}
+#result .card{text-align:left}
+#r-kicker{font:500 18px SG;color:var(--y);margin-bottom:6px}
+#r-title{font:700 64px SG;letter-spacing:-.04em;line-height:1;margin-bottom:14px}
+#r-sub{font:400 18px SG;color:#d2cebf;line-height:1.45}
+#result.exposed .card{border-color:var(--red);box-shadow:0 0 110px rgba(255,75,58,.22)}#result.exposed #r-kicker{color:var(--red)}
+#result.banked .card,#result.arrived .card{border-color:var(--mint);box-shadow:0 0 110px rgba(72,224,131,.2)}#result.banked #r-kicker,#result.arrived #r-kicker{color:var(--mint)}
+#result{align-items:flex-start;background:rgba(0,0,0,.35);padding-top:110px}
+#title{position:fixed;inset:0;z-index:6;display:none;background:linear-gradient(90deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.55) 46%,rgba(0,0,0,0) 78%)}
+#title.on{display:block}
+#title .in{position:absolute;left:6vw;top:50%;transform:translateY(-50%);max-width:640px}
+#title h1{font:700 clamp(84px,13vw,190px) SG;letter-spacing:-.065em;line-height:.84}
+#title h1 span{display:block;color:var(--y)}
+#title p{font:500 clamp(19px,2vw,27px) SG;letter-spacing:-.015em;line-height:1.3;margin:26px 0 8px}
+#title .s{font:400 17px SG;color:#c9c5b8;line-height:1.45;margin-bottom:26px}
+#title .cta{width:auto;padding:0 44px;height:68px;font-size:23px}
+#title .f{position:absolute;left:6vw;bottom:26px;right:6vw;font:400 13px SG;color:#7d796d}
+#help ul{list-style:none}#help li{font:400 18px SG;line-height:1.4;padding:10px 0;border-top:1px solid rgba(246,243,232,.1);color:#ded9ca}
+#help li b{color:var(--y)}
+body.film #hud,body.film #title,body.film .modal{display:none!important}
+#brand span{white-space:nowrap}
+@media (max-width:820px){#runbox h4,#runbox .note,#runbox .row:first-of-type{display:none}#runbox .row{padding:5px 0;font-size:13px}#runbox .row b{font-size:14px}#runbox .cta{height:46px;margin-top:8px;font-size:17px}#runbox #btn-hold{height:36px!important;font-size:14px!important}#depth{margin:6px 0 4px}#mult{font-size:36px!important}.flyer{font-size:24px}#mapbox{top:58px;right:12px;width:132px;padding:8px 10px 6px}#map{width:110px;height:121px}.diff{font-size:13px;height:40px}.pill.j{display:none}#hint{top:100px!important;font-size:13px!important}#logbox{display:none}.box{left:12px;right:12px;bottom:12px;width:auto;padding:14px 16px}#mult{font-size:48px}#top{left:12px;right:12px;top:12px}#brand small,.pill.s{display:none}#hint{top:64px;font-size:14px}#r-title{font-size:44px}.card h3{font-size:25px}.ans{font-size:17px}#proto{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/*FILMCSS*/
+
+.onchain .offchain{display:none!important}
+.diff.live{border-color:rgba(255,210,8,.75);color:#FFD208}
+.diff.live.on{color:#0b0d0a}
+.onchain #balpill{cursor:pointer}
+#wait{position:fixed;left:50%;bottom:92px;transform:translate(-50%,16px);display:flex;align-items:center;gap:14px;padding:13px 20px;background:rgba(8,12,10,.92);border:1px solid rgba(255,210,8,.45);border-radius:12px;font:500 16px SG;color:#f6f3e8;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:30;white-space:nowrap}
+#wait.on{opacity:1;transform:translate(-50%,0)}
+#wait .steps{display:flex;gap:6px}#wait .steps i{width:22px;height:6px;border-radius:3px;background:rgba(246,243,232,.18)}
+#wait .steps i.on{background:#FFD208;animation:waitp 1s ease-in-out infinite alternate}
+@keyframes waitp{from{opacity:.45}to{opacity:1}}
+#wait b{font:700 15px JB;color:#FFD208;min-width:34px;text-align:right}
+#toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);max-width:min(640px,86vw);padding:12px 18px;background:rgba(20,12,10,.95);border:1px solid rgba(255,75,58,.6);border-radius:10px;font:500 15px SG;color:#f6f3e8;opacity:0;pointer-events:none;transition:opacity .25s;z-index:60;text-align:center}
+#toast.on{opacity:1}
+#r-verify{margin:16px 0 4px;text-align:left}
+#r-verify:empty{display:none}
+#r-verify .v{font:500 15px SG;color:#d2cebf;padding:5px 0 5px 26px;position:relative;line-height:1.35}
+#r-verify .v:before{content:"";position:absolute;left:4px;top:11px;width:10px;height:10px;border-radius:50%;background:#48E083}
+#r-verify .v.wait:before{background:#FFD208;animation:waitp .8s ease-in-out infinite alternate}
+#r-verify .v.bad:before{background:#FF4B3A}
+#r-verify .links{padding-left:0;display:flex;flex-wrap:wrap;gap:6px 12px}#r-verify .links:before{display:none}
+#r-verify a{font:400 13px JB;color:#FFD208;text-decoration:none;border-bottom:1px solid rgba(255,210,8,.4)}
+
+.onlychain{display:none!important}.onchain .onlychain{display:revert!important}
+.onchain span.pill.onlychain{display:inline-flex!important}
+.ic.wide{width:auto;padding:0 16px;font:600 14px SG}
+.lnk{background:none;border:0;color:#FFD208;font:500 13px SG;padding:10px 0 2px;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
+.cta.ghost{background:transparent;color:#FFD208;border:1px solid rgba(255,210,8,.6);margin-bottom:10px}
+.modal .card .lead{font:400 15px SG;color:#d2cebf;margin:6px 0 16px;line-height:1.4}
+.modal .card .fine{font:400 12.5px SG;color:#9a9788;margin:12px 0 0;line-height:1.4}
+.modal .card label{display:block;font:500 13px SG;color:#b9b5a4;margin:0 0 12px}
+.modal .card input{display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:12px 14px;background:#0c0f0c;border:1px solid rgba(246,243,232,.25);border-radius:10px;color:#f6f3e8;font:500 17px JB;outline:none}
+.modal .card input:focus{border-color:#FFD208}
+#su-err{min-height:20px;font:500 14px SG;color:#FF6A5A;margin:0 0 10px}
+.modal .card.wide{width:min(640px,92vw)}
+.ld{display:grid;grid-template-columns:38px 1fr 76px 60px 90px;gap:8px;align-items:center;padding:9px 6px;font:500 15px SG;color:#f6f3e8;border-bottom:1px solid rgba(246,243,232,.08)}
+.ld.head{font:500 12px SG;color:#9a9788;border-bottom:1px solid rgba(246,243,232,.2)}
+.ld.me{background:rgba(255,210,8,.1);border-radius:8px}
+.ld .rk{font-family:JB;color:#9a9788}.ld .n,.ld .xp{text-align:right;font-family:JB}.ld .xp{color:#FFD208}
+.ld .nm a{margin-left:10px;font:400 13px JB;color:#7FE7DA;text-decoration:none}
+#ld-rows{max-height:44vh;overflow:auto;margin-bottom:10px;font:400 15px SG;color:#d2cebf}
+.keys{display:flex;gap:18px}#su-ref{font:500 13px SG;color:#b9b5a4;margin:0 0 8px}#su-ref b{color:#FFD208}#su-ref .lnk{display:inline;padding:0 0 0 8px}
+#btn-abandon{display:block;margin-top:8px;color:#9a9788}
+#r-verify .v.bad{color:#ffb4aa}
+</style></head><body>
+<canvas id="gl"></canvas>
+<div style="display:none"><img id="a-gary" src="IMG_GARY"><img id="a-sit" src="IMG_SIT"></div>
+<div id="hud">
+ <div id="top"><div id="brand"><span>Hood <b>Up</b></span><small id="mode">playable prototype</small></div>
+  <div class="pills"><span class="pill j offchain">Jackpot<b id="jack">0</b></span><span class="pill onlychain">Runs today<b id="runsleft">5</b></span><span class="pill s"><span id="seasonlab">Season 1</span><b id="season">0</b></span><span class="pill" id="balpill" title="Your mosquito balance">Mosquitos<b id="bal">0</b></span>
+  <button class="ic wide onlychain" id="btn-ladder">Ladder</button><button class="ic" id="btn-help" aria-label="How to play">?</button><button class="ic" id="btn-mute" aria-label="Sound">♪</button></div></div>
+ <div id="hint"></div>
+ <div class="box" id="stakebox"><h4>Marsh</h4>
+  <div class="chips"><button class="diff" data-d="easy">Tadpole</button><button class="diff" data-d="normal">Hood</button><button class="diff" data-d="hard">Cypherpunk</button></div>
+  <div class="note" id="diffnote" style="margin:10px 0 16px;min-height:38px"></div><h4>Stake, in mosquitos</h4>
+  <div class="chips"><button class="chip" data-v="10">10</button><button class="chip" data-v="50">50</button><button class="chip" data-v="100">100</button></div>
+  <button class="cta" id="btn-seal">Seal stake and enter</button>
+  <button class="lnk onlychain" id="btn-invite">Copy invite link: 3 extra runs per friend who crosses</button>
+  <div class="note" id="sealnote">Your stake is sealed: the table sees a ciphertext, only you know the amount.</div></div>
+ <div class="box" id="runbox"><h4>Bank now pays stake ×</h4><div id="mult">x1.00</div>
+  <div id="depth"></div><div class="note" style="margin:0 0 8px">Grows with every risky pad you open. The shore and special pads are free.</div>
+  <div class="row">Sealed stake<b id="stakev">50</b></div>
+  <div class="row offchain">Bonus mosquitos<b id="bonus">+0</b></div>
+  <div class="row">Shields<span id="sh"></span></div>
+  <div class="row">Key shards<span id="shards"></span></div>
+  <div class="row">FROG Mark 1 pays<b id="m1pay" style="color:var(--y)"></b></div>
+  <button class="cta" id="btn-hold" style="display:none;background:transparent;color:var(--paper);border:1px solid rgba(246,243,232,.3);height:46px;font-size:16px">Hold one beat (space)</button>
+  <button class="cta" id="btn-warp" style="display:none;background:#35d6c0">Take the data tunnel</button>
+  <button class="cta" id="bank" disabled>Bank</button><button class="lnk onlychain" id="btn-abandon">Abandon run</button></div>
+ <div id="mapbox"><h4>Marsh map</h4><canvas id="map" width="300" height="330"></canvas></div>
+ <div id="logbox"><h4>What FROG Mark 1 just did</h4><div id="log"></div></div>
+ <div id="proto">Prototype: encryption is simulated in the browser. Mosquitos are free in-game points with no value. Not affiliated with Zama.</div>
+</div>
+<div id="flyers"></div>
+<div id="wait"><div class="steps"><i id="wait-encrypt"></i><i id="wait-tx"></i><i id="wait-decrypt"></i></div><span id="wait-t"></span><b id="wait-s">0s</b></div>
+<div id="toast"></div>
+<div class="modal" id="question"><div class="card"><div class="who"><img src="IMG_SIT" alt=""><b>ZFROG asks</b></div><h3 id="q-title"></h3><div id="q-ans"></div><div id="q-why"></div><button class="cta" id="q-go" style="display:none">Back to the marsh</button></div></div>
+<div class="modal" id="result"><div class="card"><div id="r-kicker"></div><div id="r-title"></div><div id="r-sub"></div><div id="r-verify"></div><button class="cta ghost onlychain" id="btn-share">Share on X: 2 extra runs today</button><button class="cta" id="btn-again">Run it again</button></div></div>
+<div class="modal" id="signup"><div class="card"><h3>Name your frog</h3>
+ <p class="lead">This is the name the Season 1 ladder shows. No wallet, no email.</p>
+ <label>Ladder name<input id="su-name" maxlength="16" autocomplete="off" spellcheck="false" placeholder="3 to 16 letters, digits, _"></label>
+ <label>X handle, optional<input id="su-handle" maxlength="16" autocomplete="off" spellcheck="false" placeholder="@yourhandle"></label>
+ <div id="su-ref" style="display:none">Invited by <b id="su-refname"></b> <button class="lnk" id="su-refclear">remove</button></div>
+ <div id="su-err"></div><button class="cta" id="su-go">Join the Pond</button>
+ <p class="fine">Your name and handle are public, stored onchain for good and not verified. Your mosquito score stays encrypted. Your frog lives in this browser: back up its key from the Ladder screen. Playing talks to a public Sepolia node and to Zama's relayer, which see your IP address.</p></div></div>
+<div class="modal" id="ladder"><div class="card wide"><h3>Season 1 ladder</h3>
+ <p class="lead">Pond XP is public: pads opened and marshes crossed. Mosquito scores stay encrypted until the season closes.</p>
+ <div class="ld head"><span class="rk">#</span><span class="nm">Frog</span><span class="n">Crossed</span><span class="n">Runs</span><span class="xp">Pond XP</span></div>
+ <div id="ld-rows"></div>
+ <button class="lnk" id="ld-invite">Copy your invite link: 3 extra runs per friend who crosses</button><div class="keys"><button class="lnk" id="ld-backup">Back up my frog key</button><button class="lnk" id="ld-restore">Restore a frog</button></div><button class="cta" id="ld-close">Back to the marsh</button></div></div>
+<div class="modal" id="help"><div class="card"><h3>How to play</h3><ul>
+ <li><b>Goal.</b> Hop from pad to pad across the marsh, any direction you like, and plug into FROG Mark 1 from the last row. Key shards are optional: each one raises what FROG Mark 1 pays.</li>
+ <li><b>Watchers.</b> Some pads are watched and their positions are encrypted. Land on one without a shield and the stake is gone.</li>
+ <li><b>Numbers.</b> A safe pad shows how many Watchers touch it, and its colour goes from green to red. The shore row is always safe. Right-click a pad to mark it.</li>
+ <li><b>Patrols.</b> Red drones move one pad each time you hop. The red cone shows where a drone strikes next. Never end your hop inside it. Hold one beat to let a drone pass.</li>
+ <li><b>ZFROG.</b> Gold pads are safe. Answer his question to earn a shield and 25 mosquitos. You carry one shield at most.</li>
+ <li><b>Special pads.</b> Key shard: raises FROG Mark 1's payout. Beacon: decrypts one random pad next to it. Data tunnel: an optional jump of two pads. ? pad: a mystery draw. Swarms: bonus mosquitos, golden ones pay more.</li>
+ <li><b>Bank.</b> The deeper you go, the more your sealed stake pays. Bank any time, or risk it for FROG Mark 1 and the jackpot draw.</li>
+</ul><button class="cta" id="help-close">Got it</button></div></div>
+<div id="title" class="on"><div class="in"><h1>Hood<span>Up</span></h1><p>Cross the marsh. Reach FROG Mark 1.</p><div class="s">The Watchers are encrypted onchain with Zama FHE. Read the numbers, choose your own way through and bank your mosquitos before you get exposed. No wallet needed: just play.</div><button class="cta" id="btn-play">Enter the Pond</button></div><div class="f">ZFROG Gaming. A confidential game on the Zama Protocol, live on Sepolia testnet. Independent community project, not affiliated with Zama.</div></div>
+<!--FILMDOM-->
+<script>/*BUNDLE*/</script>
+</body></html>
