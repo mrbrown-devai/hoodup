@@ -20,7 +20,7 @@ const NEW_PER_IP = num(process.env.FUEL_NEW_PER_IP, 2);                 // first
 const PER_HOUR = num(process.env.FUEL_PER_HOUR, 60);                    // all top-ups per hour, per warm instance
 const ASKS_PER_IP = num(process.env.FUEL_ASKS_PER_IP, 40);              // requests of any kind per network address per hour
 const RECENT_CAP = num(process.env.FUEL_RECENT_CAP, 45);                // top-ups in the last ~20 minutes, counted onchain, all instances together
-const NEED_GAS = 8000000n;                                              // what the page needs up front: the gas limits of one seal and one hop
+const NEED_GAS = 18000000n;                                              // what the page needs up front: the gas limits of one seal and one hop
 const ABI = [
   'function gamesLeft(address) view returns (uint32)',
   'function activeRun(address) view returns (uint256)',
@@ -113,7 +113,9 @@ module.exports = async (req, res) => {
       // hostile recipient could never make us pay for more than a transfer's worth of gas.
       let gas = 21000n;
       try { gas = await provider.estimateGas({ from: house.address, to: address, value }); } catch (e) { }
-      gas = gas * 13n / 10n; if (gas > 120000n) gas = 120000n;
+      // Sepolia now charges about 207,000 gas to send ETH to an address that has never been used (21,000 to a known
+      // one), so the estimate is trusted with a margin, up to a ceiling that still bounds a bad estimate.
+      gas = gas * 13n / 10n; if (gas < 300000n) gas = 300000n; if (gas > 1000000n) gas = 1000000n;
       return house.sendTransaction({ to: address, value, gasLimit: gas });
     });
     chain = send.catch(() => { });

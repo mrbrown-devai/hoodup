@@ -51,7 +51,8 @@ const HASH = /^0x[0-9a-fA-F]{64}$/;
 // Fixed gas limits: sends are queued back to back, so a later one cannot be estimated against a state that the
 // earlier one has not reached yet. They are deliberately generous: unused gas is not charged, and a limit that is
 // too tight on the live network would fail a move. Measured on the FHEVM mock: seal 740k, hop 430k.
-const GAS = { register: 1500000n, shareBonus: 800000n, seal: 5000000n, hop: 3000000n, resolve: 2000000n, bank: 3000000n, plugIn: 3000000n, publishMarsh: 2000000n, forfeit: 2000000n };
+// Generous on purpose: Sepolia has repriced state creation, and unused gas is not charged.
+const GAS = { register: 3000000n, shareBonus: 1500000n, seal: 12000000n, hop: 6000000n, resolve: 4000000n, bank: 6000000n, plugIn: 6000000n, publishMarsh: 4000000n, forfeit: 4000000n };
 
 class Base {
   constructor() { this.account = null; this.session = null; this.runId = 0n; this.stage = null; this.onStage = () => { }; this.txs = []; }
