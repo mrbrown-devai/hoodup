@@ -714,6 +714,8 @@ function render() { composer.render(); }
 
 newRun(G.diff); ui(); drawMap();
 const API = { CH, Chain, chainAction, signupSubmit, openLadder, shareText,  useWarp, hold, G, step, render, newRun, sealStake, hopTo, bank, answer, closeQ, ask, visit, cellAt: k => cellAt[k], cells: () => cells, board: () => B, patrols: () => patrols, film, show, ui, camera, scene, bloom, finalPass, GOAL, START, sfx, player, hunter, payout, mult, fmt, gateOpen, reachable, canGoal, DIFF };
+// Signed in or not, for the title screen link.
+if (location.protocol.startsWith('http')) fetch('/api/auth', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'me' }) }).then(r => r.json()).then(m => { if (m && m.email) $('#t-signin').textContent = 'My profile'; }).catch(() => { });
 if (__DEV__) window.HOODUP = API;            // debug handle: never in a production build
 if (!FILM) { let last = performance.now(); (function loop(now) { const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; step(dt); render(); requestAnimationFrame(loop); })(last); }
 Chain.init().then(ok => {

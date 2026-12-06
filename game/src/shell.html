@@ -121,6 +121,8 @@ body.film #hud,body.film #title,body.film .modal{display:none!important}
 
 .onlychain{display:none!important}.onchain .onlychain{display:revert!important}
 .onchain span.pill.onlychain{display:inline-flex!important}
+a.ic{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;vertical-align:top}
+#title .signin{display:inline-block;margin:16px 0 0 4px;color:var(--y);font:600 16px SG;pointer-events:auto}
 .ic.wide{width:auto;padding:0 16px;font:600 14px SG}
 .lnk{background:none;border:0;color:#FFD208;font:500 13px SG;padding:10px 0 2px;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}
 .cta.ghost{background:transparent;color:#FFD208;border:1px solid rgba(255,210,8,.6);margin-bottom:10px}
@@ -144,9 +146,9 @@ body.film #hud,body.film #title,body.film .modal{display:none!important}
 <canvas id="gl"></canvas>
 <div style="display:none"><img id="a-gary" src="IMG_GARY"><img id="a-sit" src="IMG_SIT"></div>
 <div id="hud">
- <div id="top"><div id="brand"><span>Hood <b>Up</b></span><small id="mode">playable prototype</small></div>
+ <div id="top"><div id="brand"><a href="/" title="Hood Up home" style="color:inherit;text-decoration:none"><span>Hood <b>Up</b></span></a><small id="mode">playable prototype</small></div>
   <div class="pills"><span class="pill j offchain">Jackpot<b id="jack">0</b></span><span class="pill onlychain">Runs today<b id="runsleft">5</b></span><span class="pill s"><span id="seasonlab">Season 1</span><b id="season">0</b></span><span class="pill" id="balpill" title="Your mosquito balance">Mosquitos<b id="bal">0</b></span>
-  <button class="ic wide onlychain" id="btn-ladder">Ladder</button><button class="ic" id="btn-help" aria-label="How to play">?</button><button class="ic" id="btn-mute" aria-label="Sound">♪</button></div></div>
+  <button class="ic wide onlychain" id="btn-ladder">Ladder</button><a class="ic" id="btn-profile" href="/profile" aria-label="Your profile" title="Your profile"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.600 8 7"/></svg></a><button class="ic" id="btn-help" aria-label="How to play">?</button><button class="ic" id="btn-mute" aria-label="Sound">♪</button></div></div>
  <div id="hint"></div>
  <div class="box" id="stakebox"><h4>Marsh</h4>
   <div class="chips"><button class="diff" data-d="easy">Tadpole</button><button class="diff" data-d="normal">Hood</button><button class="diff" data-d="hard">Cypherpunk</button></div>
@@ -195,7 +197,7 @@ body.film #hud,body.film #title,body.film .modal{display:none!important}
  <li><b>Special pads.</b> Key shard: raises FROG Mark 1's payout. Beacon: decrypts one random pad next to it. Data tunnel: an optional jump of two pads. ? pad: a mystery draw. Swarms: bonus mosquitos, golden ones pay more.</li>
  <li><b>Bank.</b> The deeper you go, the more your sealed stake pays. Bank any time, or risk it for FROG Mark 1 and the jackpot draw.</li>
 </ul><button class="cta" id="help-close">Got it</button></div></div>
-<div id="title" class="on"><div class="in"><h1>Hood<span>Up</span></h1><p>Cross the marsh. Reach FROG Mark 1.</p><div class="s">The Watchers are encrypted onchain with Zama FHE. Read the numbers, choose your own way through and bank your mosquitos before you get exposed. No wallet needed: just play.</div><button class="cta" id="btn-play">Enter the Pond</button></div><div class="f">ZFROG Gaming. A confidential game on the Zama Protocol, live on Sepolia testnet. Independent community project, not affiliated with Zama.</div></div>
+<div id="title" class="on"><div class="in"><h1>Hood<span>Up</span></h1><p>Cross the marsh. Reach FROG Mark 1.</p><div class="s">The Watchers are encrypted onchain with Zama FHE. Read the numbers, choose your own way through and bank your mosquitos before you get exposed. No wallet needed: just play.</div><button class="cta" id="btn-play">Play for free</button><a class="signin" href="/profile" id="t-signin">Sign in to compete for prizes</a></div><div class="f">ZFROG Gaming. A confidential game on the Zama Protocol, live on Sepolia testnet. Independent community project, not affiliated with Zama.</div></div>
 <!--FILMDOM-->
 <script>/*BUNDLE*/</script>
 </body></html>
