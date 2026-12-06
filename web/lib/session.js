@@ -14,7 +14,7 @@ const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(Strin
 // Test mode (OPEN_SIGNIN=1): no email is sent, the code is shown on screen, so anyone can use any address. It exists
 // to try the site before a mail sender is connected. Everything it creates lives under its own prefix and its
 // sessions are signed differently, so nothing from test mode survives into real sign-in.
-const TEST = process.env.OPEN_SIGNIN === '1' && !process.env.RESEND_API_KEY && !process.env.GOOGLE_CLIENT_ID;
+const TEST = process.env.OPEN_SIGNIN === '1' && !process.env.RESEND_API_KEY;
 const NS = TEST ? 'test/' : '';
 const SES = TEST ? 'session:test' : 'session';
 const COOKIE = 'hu_session', DAYS = 30;
