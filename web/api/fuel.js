@@ -7,6 +7,7 @@
 //   - a registered player who still has runs left today or a run in progress, when the key is running low.
 // Nobody else. That ties what one identity can cost us to the contract's own daily run limit.
 const { ethers } = require('ethers');
+const { houseKey } = require('../lib/house');
 
 // SEPOLIA_RPC stays on the server (it may carry a provider key). The page gets PUBLIC_RPC from /api/config instead.
 const RPC = process.env.SEPOLIA_RPC || 'https://ethereum-sepolia-rpc.publicnode.com';
@@ -48,7 +49,8 @@ module.exports = async (req, res) => {
   const site = req.headers['sec-fetch-site'];
   if (site && site !== 'same-origin') return fail(res, 403, 'Not allowed from another site.');
   if (!/^application\/json/i.test(String(req.headers['content-type'] || ''))) return fail(res, 415, 'JSON only.');
-  if (!process.env.HOUSE_KEY || !ethers.isAddress(ADDRESS)) return fail(res, 503, 'The game wallet is not configured on this host.');
+  const KEY = await houseKey().catch(() => null);
+  if (!KEY || !ethers.isAddress(ADDRESS)) return fail(res, 503, 'The game wallet is not configured on this host.');
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   const address = typeof body.address === 'string' && ethers.isAddress(body.address) ? ethers.getAddress(body.address) : null;
   if (!address) return fail(res, 400, 'Bad address.');
@@ -72,7 +74,7 @@ module.exports = async (req, res) => {
     let house;
     try {
       const fr = new ethers.FetchRequest(RPC); fr.timeout = 8000; fr.setThrottleParams({ maxAttempts: 2 });   // fail fast instead of hanging
-      house = new ethers.Wallet(process.env.HOUSE_KEY.trim(), new ethers.JsonRpcProvider(fr, CHAIN, { staticNetwork: true }));
+      house = new ethers.Wallet(KEY, new ethers.JsonRpcProvider(fr, CHAIN, { staticNetwork: true }));
     }
     catch (e) { return fail(res, 503, 'The game wallet is not configured on this host.'); }
     const provider = house.provider;

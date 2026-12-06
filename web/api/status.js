@@ -2,6 +2,7 @@
 // Addresses and a balance only. Nothing here is secret.
 const { ethers } = require('ethers');
 const saved = require('../deployed.json');
+const { houseKey } = require('../lib/house');
 const RPC = process.env.SEPOLIA_RPC || 'https://ethereum-sepolia-rpc.publicnode.com';
 
 module.exports = async (req, res) => {
@@ -10,8 +11,9 @@ module.exports = async (req, res) => {
   try {
     const fr = new ethers.FetchRequest(RPC); fr.timeout = 8000; fr.setThrottleParams({ maxAttempts: 2 });
     const provider = new ethers.JsonRpcProvider(fr, 11155111, { staticNetwork: true });
-    if (process.env.HOUSE_KEY) {
-      out.faucet = new ethers.Wallet(process.env.HOUSE_KEY.trim()).address;
+    const key = await houseKey().catch(() => null);
+    if (key) {
+      out.faucet = new ethers.Wallet(key).address;
       const bal = await provider.getBalance(out.faucet);
       out.faucetEth = Number(ethers.formatEther(bal)).toFixed(4);
       out.faucetLow = bal < ethers.parseEther('0.05');
