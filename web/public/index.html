@@ -5,7 +5,10 @@
 <header class="hero"><img class="bg" src="/assets/img/hero.jpg" alt="Gary on an opened pad of the marsh, numbers glowing on the pads around him, hooded ZFROGs waiting on their sanctuaries and the FROG Mark 1 towers at the far shore">
 <div class="wrap"><h1>Cross the marsh.<br>Nobody can see the map.</h1>
 <p>Hood Up is a game on the Zama Protocol. The Watchers hiding in the marsh are encrypted onchain, so nobody knows where they are. Not you, not us. Free to play, no wallet.</p>
-<div class="cta"><a class="btn" href="/play">Play now</a><a class="btn ghost" href="/ladder">See the ladder</a></div></div></header>
+<div class="choice">
+<div><a class="btn" href="/play">Play for free</a><span>No account, no wallet. Start in 10 seconds.</span></div>
+<div><a class="btn ghost" href="/profile" data-auth-cta>Sign in to compete for prizes</a><span data-auth-note>Google or email. Keeps your frog and makes you eligible for Season 1 prizes.</span></div>
+</div></div></header>
 
 <section><div class="wrap"><h2>How a run goes</h2><p class="lead">Minesweeper logic, played for stakes, on a board no one can read.</p>
 <ol class="steps">
@@ -34,7 +37,7 @@
 <section><div class="wrap"><h2>Season 1</h2>
 <div class="stat"><div><b id="s-players">…</b><span>frogs in the Pond</span></div><div><b id="s-runs">…</b><span>runs sealed onchain</span></div></div>
 <table><thead><tr><th class="n">#</th><th>Frog</th><th class="n">Crossed</th><th class="n hide-s">Runs</th><th class="n">Pond XP</th></tr></thead><tbody id="top"><tr><td colspan="5" class="muted">Reading the ladder from the contract…</td></tr></tbody></table>
-<div class="cta" style="margin-top:28px"><a class="btn" href="/play">Take your first run</a><a class="btn ghost" href="/prizes">Prize pool</a></div></div></section>
+<div class="cta" style="margin-top:28px"><a class="btn" href="/play">Play for free</a><a class="btn ghost" href="/profile" data-auth-cta>Sign in to compete for prizes</a><a class="btn ghost" href="/prizes">Prize pool</a></div></div></section>
 
 <script src="/assets/site.js"></script><script>
 fetch('/api/ladder').then(function(r){return r.json()}).then(function(d){

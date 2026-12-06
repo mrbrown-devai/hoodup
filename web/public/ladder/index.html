@@ -7,7 +7,7 @@
 <div class="stat"><div><b id="s-players">…</b><span>frogs in the Pond</span></div><div><b id="s-runs">…</b><span>runs sealed onchain</span></div><div><b id="s-me">-</b><span>your rank</span></div></div>
 <table><thead><tr><th class="n">#</th><th>Frog</th><th class="n">Crossed</th><th class="n hide-s">Runs</th><th class="n">Pond XP</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="muted">Reading the ladder from the contract…</td></tr></tbody></table>
 <p class="muted" style="margin-top:22px">X handles are typed by players and not verified. To claim a prize, a winner has to prove the handle is theirs. <a href="/prizes">How prizes work</a></p>
-<div class="cta" style="margin-top:22px"><a class="btn" href="/play">Play</a><a class="btn ghost" href="/profile">Your profile</a></div></div></main>
+<div class="cta" style="margin-top:22px"><a class="btn" href="/play">Play</a><a class="btn ghost" href="/profile" data-auth-cta>Sign in to compete for prizes</a></div></div></main>
 <script src="/assets/app.js"></script><script src="/assets/site.js"></script><script>
 var mine=window.HU?HU.address():null;
 fetch('/api/ladder').then(function(r){return r.json()}).then(function(d){

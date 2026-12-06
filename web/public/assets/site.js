@@ -1,11 +1,20 @@
 // Shared by every site page: navigation, footer, and the ladder table.
 (function () {
   var here = location.pathname.replace(/\/+$/, '') || '/';
-  var links = [['/play', 'Play'], ['/ladder', 'Ladder'], ['/prizes', 'Prizes'], ['/profile', 'Profile']];
+  var links = [['/play', 'Play'], ['/ladder', 'Ladder'], ['/prizes', 'Prizes']];
   var nav = document.createElement('nav'), wrap = document.createElement('div'); wrap.className = 'wrap';
   var logo = document.createElement('a'); logo.className = 'logo'; logo.href = '/'; logo.innerHTML = 'Hood <b>Up</b>'; wrap.appendChild(logo);
   links.forEach(function (l) { var a = document.createElement('a'); a.className = 'l' + (here === l[0] ? ' on' : ''); a.href = l[0]; a.textContent = l[1]; wrap.appendChild(a); });
+  var acct = document.createElement('a'); acct.className = 'in'; acct.href = '/profile'; acct.textContent = 'Sign in'; wrap.appendChild(acct);
   nav.appendChild(wrap); document.body.insertBefore(nav, document.body.firstChild);
+  // Signed in or not: the account button and the page's sign-in calls to action say which.
+  fetch('/api/auth', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ action: 'me' }) })
+    .then(function (r) { return r.json(); }).then(function (m) {
+      if (!m.email) return;
+      acct.textContent = 'My profile';
+      [].forEach.call(document.querySelectorAll('[data-auth-cta]'), function (a) { a.textContent = 'My profile'; });
+      [].forEach.call(document.querySelectorAll('[data-auth-note]'), function (n) { n.textContent = 'Signed in as ' + m.email + '. You are in the running for Season 1 prizes.'; });
+    }).catch(function () { });
 
   var f = document.createElement('footer');
   f.innerHTML = '<div class="wrap"><p>Hood Up is a ZFROG Gaming project, built on the Zama Protocol and live on Sepolia testnet. Independent community project, not affiliated with Zama.</p><p>Mosquitos are free in-game points with no monetary value. <span id="f-contract"></span> <a href="/api/status">Status</a></p></div>';
