@@ -81,8 +81,11 @@ button:focus-visible{outline:2px solid var(--y);outline-offset:3px}
 #result.exposed .card{border-color:var(--red);box-shadow:0 0 110px rgba(255,75,58,.22)}#result.exposed #r-kicker{color:var(--red)}
 #result.banked .card,#result.arrived .card{border-color:var(--mint);box-shadow:0 0 110px rgba(72,224,131,.2)}#result.banked #r-kicker,#result.arrived #r-kicker{color:var(--mint)}
 #result{align-items:flex-start;background:rgba(0,0,0,.35);padding-top:110px}
-#title{position:fixed;inset:0;z-index:6;display:none;background:linear-gradient(90deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.55) 46%,rgba(0,0,0,0) 78%)}
+#title{position:fixed;inset:0;z-index:6;display:none;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.92) 0%,rgba(0,0,0,.55) 46%,rgba(0,0,0,0) 78%)}
 #title.on{display:block}
+#title:before{content:"";position:absolute;inset:84px 0 0 0;pointer-events:auto}
+#title .in,#title .f{pointer-events:auto}
+@media (max-width:820px){#title:before{top:170px}}
 #title .in{position:absolute;left:6vw;top:50%;transform:translateY(-50%);max-width:640px}
 #title h1{font:700 clamp(84px,13vw,190px) SG;letter-spacing:-.065em;line-height:.84}
 #title h1 span{display:block;color:var(--y)}
@@ -94,7 +97,7 @@ button:focus-visible{outline:2px solid var(--y);outline-offset:3px}
 #help li b{color:var(--y)}
 body.film #hud,body.film #title,body.film .modal{display:none!important}
 #brand span{white-space:nowrap}
-@media (max-width:820px){#runbox h4,#runbox .note,#runbox .row:first-of-type{display:none}#runbox .row{padding:5px 0;font-size:13px}#runbox .row b{font-size:14px}#runbox .cta{height:46px;margin-top:8px;font-size:17px}#runbox #btn-hold{height:36px!important;font-size:14px!important}#depth{margin:6px 0 4px}#mult{font-size:36px!important}.flyer{font-size:24px}#mapbox{top:58px;right:12px;width:132px;padding:8px 10px 6px}#map{width:110px;height:121px}.diff{font-size:13px;height:40px}.pill.j{display:none}#hint{top:100px!important;font-size:13px!important}#logbox{display:none}.box{left:12px;right:12px;bottom:12px;width:auto;padding:14px 16px}#mult{font-size:48px}#top{left:12px;right:12px;top:12px}#brand small,.pill.s{display:none}#hint{top:64px;font-size:14px}#r-title{font-size:44px}.card h3{font-size:25px}.ans{font-size:17px}#proto{display:none}}
+@media (max-width:820px){#runbox h4,#runbox .note,#runbox .row:first-of-type{display:none}#runbox .row{padding:5px 0;font-size:13px}#runbox .row b{font-size:14px}#runbox .cta{height:46px;margin-top:8px;font-size:17px}#runbox #btn-hold{height:36px!important;font-size:14px!important}#depth{margin:6px 0 4px}#mult{font-size:36px!important}.flyer{font-size:24px}#mapbox{top:176px;right:12px;width:132px;padding:8px 10px 6px}#map{width:110px;height:121px}.diff{font-size:13px;height:40px}.pill.j{display:none}#hint{top:100px!important;font-size:13px!important}#logbox{display:none}.box{left:12px;right:12px;bottom:12px;width:auto;padding:14px 16px}#mult{font-size:48px}#top{left:12px;right:12px;top:12px}#brand small,.pill.s{display:none}#hint{top:64px;font-size:14px}#r-title{font-size:44px}.card h3{font-size:25px}.ans{font-size:17px}#proto{display:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /*FILMCSS*/
 
@@ -142,6 +145,7 @@ a.ic{display:inline-flex;align-items:center;justify-content:center;text-decorati
 .keys{display:flex;gap:18px}#su-ref{font:500 13px SG;color:#b9b5a4;margin:0 0 8px}#su-ref b{color:#FFD208}#su-ref .lnk{display:inline;padding:0 0 0 8px}
 #btn-abandon{display:block;margin-top:8px;color:#9a9788}
 #r-verify .v.bad{color:#ffb4aa}
+@media (max-width:820px){#hint{top:150px;font-size:14px;padding:0 14px}#mapbox{top:204px}}
 </style></head><body>
 <canvas id="gl"></canvas>
 <div style="display:none"><img id="a-gary" src="IMG_GARY"><img id="a-sit" src="IMG_SIT"></div>
