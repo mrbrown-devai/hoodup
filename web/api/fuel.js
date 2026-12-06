@@ -13,7 +13,8 @@ const { houseKey } = require('../lib/house');
 const RPC = process.env.SEPOLIA_RPC || 'https://ethereum-sepolia-rpc.publicnode.com';
 const CHAIN = Number(process.env.CHAIN_ID || 11155111);
 const ADDRESS = process.env.HOODUP_ADDRESS || require('../deployed.json').address || '';
-const DRIP = ethers.parseEther(process.env.FUEL_DRIP || '0.02');        // a key is topped up to this much
+const DRIP = ethers.parseEther(process.env.FUEL_DRIP || '0.0003');      // a new key is topped up to at least this much
+const FREE_RUNS = Number.isFinite(Number(process.env.FUEL_FREE_RUNS)) && process.env.FUEL_FREE_RUNS ? Number(process.env.FUEL_FREE_RUNS) : 1;   // finished runs the house pays for
 const FLOOR = ethers.parseEther(process.env.FUEL_FLOOR || '0.03');      // the house keeps at least this much
 const num = (v, d) => (Number.isFinite(Number(v)) && String(v || '').trim() !== '' ? Number(v) : d);   // a typo in a setting must not switch a limit off
 const NEW_PER_IP = num(process.env.FUEL_NEW_PER_IP, 2);                 // first top-ups per network address per day
@@ -96,9 +97,12 @@ module.exports = async (req, res) => {
       const [profile, left, run] = await Promise.all([game.profileOf(address), game.gamesLeft(address), game.activeRun(address)]);
       if (!profile.name) return fail(res, 403, 'Register a ladder name first.');
       if (left === 0n && run === 0n) return fail(res, 403, 'No runs left today, so no gas is needed until tomorrow.');
+      // The first game is on the house. After that a frog pays its own gas: the player tops it up with test ETH.
+      // A run already under way can always be finished.
+      if (run === 0n && Number(profile.runs) >= FREE_RUNS) return res.status(402).json({ error: 'Your free game is used. Top up your frog with Sepolia ETH to keep playing.', topup: true });
     }
 
-    let target = DRIP > need * 4n ? DRIP : need * 4n;
+    let target = DRIP > need * 3n ? DRIP : need * 3n;
     if (target > ethers.parseEther('0.06')) target = ethers.parseEther('0.06');
     const value = target - balance;
     const send = chain.then(async () => {

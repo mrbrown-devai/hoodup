@@ -55,6 +55,11 @@
 <section class="box"><h3>Season 1 prizes</h3><p class="muted" id="e-line"></p>
 <ul class="checks" id="checks"></ul><a class="btn small ghost" href="/prizes">How prizes work</a></section>
 
+<section class="box"><h3>Gas tank</h3>
+<ul class="facts"><li><span>Your frog holds</span><b id="g-bal">-</b></li><li><span>One game costs about</span><b id="g-cost">-</b></li><li><span>Games you can play now</span><b id="g-games">-</b></li></ul>
+<div class="invite"><input id="g-addr" readonly aria-label="Your frog address"><button class="btn small ghost" id="b-addr" type="button">Copy address</button></div>
+<p class="muted small" id="g-tip">Your first game is on the house. After that your frog pays its own gas: send Sepolia test ETH to this address from any wallet.</p></section>
+
 <section class="box"><h3>Mosquitos</h3>
 <ul class="facts"><li><span>Balance</span><b>Encrypted onchain</b></li><li><span>Won or lost in this browser</span><b id="m-net">-</b></li></ul>
 <p class="muted small">Only your frog key can open your balance. You see it in the game, top of the screen. Mosquitos are free points with no monetary value.</p></section>
@@ -142,6 +147,9 @@
     if(!form.x.value&&c&&c.handle) form.x.value=c.handle;
     if(d.test) $('keynote').textContent='In this browser only (test account)';
     history(c); checklist(d);
+    if(d.frog){ $('g-addr').value=d.frog; var eth=function(n){return n===0?'0':n<0.000001?'< 0.000001':String(Number(n.toFixed(6)))};
+      HU.tank(d.frog).then(function(k){ $('g-bal').textContent=eth(k.balance)+' ETH'; $('g-cost').textContent=eth(k.perGame)+' ETH'; $('g-games').textContent=k.games>999?'999+':k.games;
+        if(k.games===0&&c&&c.runs>0) $('g-tip').textContent='Your tank is empty. Send about '+eth(k.suggest)+' Sepolia ETH to this address from any wallet. It is test money with no value.'; }).catch(function(){ $('g-bal').textContent='Not readable right now' }); }
     if(d.frog) fetch('/api/ladder').then(function(r){return r.json()}).then(function(l){ var i=(l.rows||[]).findIndex(function(r){return r.player.toLowerCase()===d.frog.toLowerCase()}); $('t-rank').textContent=i>=0?'#'+(i+1):'Unranked' }).catch(function(){});
   }
   // After sign-in: make sure the account and this browser hold the same frog.
@@ -175,6 +183,7 @@
   $('b-back').addEventListener('click',function(){location.reload()});
   $('b-swap').addEventListener('click',function(){ this.disabled=true; HU.restore().then(function(){location.reload()}).catch(function(e){say($('msg'),e.message,'bad')}) });
   $('out').addEventListener('click',function(){ HU.logout().then(function(){location.reload()}) });
+  $('b-addr').addEventListener('click',function(){ var b=this, v=$('g-addr').value; (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(function(){b.textContent='Copied'},function(){$('g-addr').select()}); setTimeout(function(){b.textContent='Copy address'},1800) });
   $('b-inv').addEventListener('click',function(){ var b=this, v=$('inv').value; (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(function(){b.textContent='Copied'},function(){$('inv').select()}); setTimeout(function(){b.textContent='Copy invite link'},1800) });
   form.addEventListener('submit',function(ev){ev.preventDefault(); say($('msg'),'Saving…'); $('save').disabled=true;
     var p={contactOk:form.contactOk.checked}; ['x','telegram','evmWallet','solWallet','note'].forEach(function(k){p[k]=form[k].value.trim()});

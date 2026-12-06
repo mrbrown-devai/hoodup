@@ -15,7 +15,18 @@ async function post(path, body) {
   if (!r.ok) { const e = new Error(typeof j.error === 'string' ? j.error : 'That did not go through.'); e.status = r.status; throw e; }
   return j;
 }
+// The frog's gas tank, read straight from a public Sepolia node. Same sums as the game.
+const RPC = 'https://ethereum-sepolia-rpc.publicnode.com', SEAL_HOP = 18000000n, RUN_GAS = 8000000n, GWEI = 1000000000n;
+const rpc = (method, params) => fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }).then(r => r.json()).then(j => { if (!j.result) throw new Error('rpc'); return BigInt(j.result); });
+async function tank(address) {
+  const [bal, price, tipRaw] = await Promise.all([rpc('eth_getBalance', [address, 'latest']), rpc('eth_gasPrice', []), rpc('eth_maxPriorityFeePerGas', []).catch(() => GWEI)]);
+  let tip = tipRaw > GWEI ? GWEI : tipRaw, max = price * 2n + tip; if (max > 60n * GWEI) max = 60n * GWEI;
+  const need = SEAL_HOP * max, perGame = RUN_GAS * max / 2n;
+  const eth = v => Number(v) / 1e18;
+  return { balance: eth(bal), perGame: eth(perGame), games: bal < need ? 0 : Number((bal - need) / (perGame > 0n ? perGame : 1n)) + 1, suggest: Math.max(eth(need * 20n), 0.002) };
+}
 window.HU = {
+  tank,
   address: () => { const k = get(); return k ? new Wallet(k).address : null; },
   me: () => post('/api/auth', { action: 'me' }),
   google: credential => post('/api/auth', { action: 'google', credential }),

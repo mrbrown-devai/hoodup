@@ -51,6 +51,7 @@ const HASH = /^0x[0-9a-fA-F]{64}$/;
 // Fixed gas limits: sends are queued back to back, so a later one cannot be estimated against a state that the
 // earlier one has not reached yet. They are deliberately generous: unused gas is not charged, and a limit that is
 // too tight on the live network would fail a move. Measured on the FHEVM mock: seal 740k, hop 430k.
+const RUN_GAS = 8000000n;   // rough gas for one whole run: a seal, about ten hops with their proofs, and a bank
 // Generous on purpose: Sepolia has repriced state creation, and unused gas is not charged.
 const GAS = { register: 3000000n, shareBonus: 1500000n, seal: 12000000n, hop: 6000000n, resolve: 4000000n, bank: 6000000n, plugIn: 6000000n, publishMarsh: 4000000n, forfeit: 4000000n };
 
@@ -112,13 +113,22 @@ export class RealChain extends Base {
     const need = (GAS.seal + GAS.hop) * f.max;
     return { fuel: ethers.formatEther(bal), enough: bal >= need, need: ethers.formatEther(need) };
   }
-  /** Ask the game's wallet for gas money. The player never pays and never signs. */
+  /** The frog's gas tank: what it holds, what a game costs now, and how many games that buys. */
+  async tank() {
+    const [bal, f] = await Promise.all([this.rpc.getBalance(this.account), this._fees()]);
+    const need = (GAS.seal + GAS.hop) * f.max;              // what a node wants to see before it takes a seal
+    const perGame = RUN_GAS * f.max / 2n;                   // a typical full run, at about the going price
+    const games = bal < need ? 0 : Number((bal - need) / (perGame > 0n ? perGame : 1n)) + 1;
+    let suggest = need * 20n; const floor = ethers.parseEther('0.002'); if (suggest < floor) suggest = floor;
+    return { address: this.account, balance: ethers.formatEther(bal), perGame: ethers.formatEther(perGame), games, suggest: ethers.formatEther(suggest) };
+  }
+  /** Ask the game's wallet for gas money. The first game is on the house; after that the player tops up the frog. */
   async startSession() {
     this._stage('fuel');
     try {
       const r = await fetch('/api/fuel', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ address: this.account }) });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(typeof j.error === 'string' ? j.error.slice(0, 140) : 'The game wallet could not fuel this session.');
+      if (!r.ok) { const err = new Error(typeof j.error === 'string' ? j.error.slice(0, 140) : 'The game wallet could not fuel this session.'); err.topup = j.topup === true; throw err; }
       if (typeof j.hash === 'string') this._note('gas from the game wallet', j.hash);
       for (let i = 0; i < 30; i++) { const s = await this.sessionState().catch(() => null); if (s && s.enough) return s; await sleep(2000); }
       throw new Error('The gas money has not arrived yet. Try again in a moment.');
