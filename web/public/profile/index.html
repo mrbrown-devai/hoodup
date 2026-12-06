@@ -2,14 +2,14 @@
 <title>Your Hood Up profile</title><meta name="description" content="Sign in, keep your frog across devices and tell us where to send a prize.">
 <meta property="og:title" content="Your Hood Up profile"><meta property="og:description" content="Sign in, keep your frog across devices and tell us where to send a prize."><meta property="og:image" content="/assets/img/hero.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/assets/site.css"></head><body>
-<main class="page"><div class="wrap"><h1>Your profile</h1>
+<main class="page"><div class="wrap"><h1 id="title">Your profile</h1>
 <p class="lead" id="who">Checking if you are signed in…</p>
 
 <div id="signin" class="box" style="display:none;max-width:560px"><h3>Sign in or create your account</h3>
 <p class="muted">An account keeps your frog when you change browser or device, and it is how we reach you if you win. No password.</p>
 <div id="g-wrap" style="margin:18px 0 6px"><div id="g-btn"></div><button type="button" class="gbtn" id="g-off" disabled><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C1 16.400 0 20.100 0 24s1 7.600 2.600 10.800l7.900-6.100z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.200-5.600c-2.100 1.400-4.900 2.300-8.700 2.300-6.300 0-11.600-4.100-13.500-9.800l-7.900 6.100C6.500 42.600 14.600 48 24 48z"/></svg>Continue with Google</button><p class="muted" id="g-note" style="margin:8px 0 0;font-size:13.5px">Google sign-in is being switched on. Use your email for now.</p></div>
 <p class="muted" id="or" style="margin:16px 0 4px">or with a code sent to your email</p>
-<p class="test" id="test" style="display:none">Test mode: no email is sent yet. Your code appears on this page, and test accounts are erased when real sign-in opens.</p>
+<p class="test" id="test" style="display:none">Test mode: no email is sent yet, so your code appears on this page. Email test accounts are erased when real email sign-in opens. Google accounts are real.</p>
 <form id="f-mail" style="display:none"><label class="muted">Email<input name="email" type="email" maxlength="120" placeholder="you@example.com" autocomplete="email" required></label>
 <div class="cta" style="margin-top:14px"><button class="btn" type="submit" id="b-mail">Send me a code</button></div></form>
 <form id="f-code" style="display:none"><label class="muted">6-digit code sent to <b id="sent-to"></b><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required></label>
@@ -18,9 +18,50 @@
 <p class="msg" id="msg-in" role="status"></p></div>
 
 <div id="has" style="display:none">
-<div class="stat"><div><b id="c-name">-</b><span>ladder name (public, onchain)</span></div><div><b id="c-xp">0</b><span>Pond XP</span></div><div><b id="c-cross">0</b><span>marshes crossed</span></div><div><b id="c-left">5</b><span>runs left today</span></div></div>
-<div id="swap" class="box" style="display:none;margin-bottom:22px"><h3>This browser has a different frog</h3><p class="muted">Your account already has a frog, <span id="swap-addr"></span>. Switch this browser to it to keep your name, runs and Pond XP.</p><button class="btn small" id="b-swap" type="button">Use my account's frog here</button></div>
-<div class="box"><h3>Where we can reach you</h3><p class="muted">Only the ZFROG team can read these. They are used to reach you and to send a prize, and for nothing else. All optional, and you can empty them at any time.</p>
+
+<header class="pf-head">
+<img src="/assets/img/gary.webp" alt="" width="84" height="84">
+<div class="pf-id"><h1 id="c-name">Your frog</h1><p id="c-sub" class="muted"></p></div>
+<div class="pf-act"><a class="btn" href="/play" id="b-play">Play a run</a></div>
+</header>
+
+<div id="swap" class="box warn" style="display:none"><h3>This browser has a different frog</h3><p class="muted">Your account already has a frog, <span id="swap-addr"></span>. Switch this browser to it to keep your name, runs and Pond XP.</p><button class="btn small" id="b-swap" type="button">Use my account's frog here</button></div>
+<div id="noname" class="box warn" style="display:none"><h3>Your frog has no name yet</h3><p class="muted">You choose a ladder name before your first run. It takes ten seconds and it is what other players see.</p><a class="btn small" href="/play">Choose a name and play</a></div>
+
+<section class="tiles" aria-label="Season 1 numbers">
+<div><b id="t-rank">-</b><span>Ladder rank</span></div>
+<div><b id="t-xp">0</b><span>Pond XP</span></div>
+<div><b id="t-runs">0</b><span>Runs played</span></div>
+<div><b id="t-cross">0</b><span>Marshes crossed</span></div>
+<div><b id="t-rate">-</b><span>Runs that paid</span></div>
+<div><b id="t-best">-</b><span>Best payout</span></div>
+</section>
+
+<div class="pf-grid">
+<div>
+<section class="box"><div class="row"><h3>Today</h3><span class="muted" id="d-reset">Runs reset at midnight UTC</span></div>
+<div class="pips" id="d-pips" aria-hidden="true"></div>
+<p id="d-left" class="big"></p>
+<ul class="facts"><li><span>Bonus runs banked</span><b id="d-bonus">0</b></li><li><span>Friends who crossed a marsh</span><b id="d-ref">0 of 10</b></li></ul>
+<div class="invite"><input id="inv" readonly aria-label="Your invite link"><button class="btn small ghost" id="b-inv" type="button">Copy invite link</button></div>
+<p class="muted small">You bank 3 runs each time a friend you invited crosses a marsh for the first time, and 2 more runs a day when you share a result.</p></section>
+
+<section class="box"><div class="row"><h3>Run history</h3><span class="muted" id="h-count"></span></div>
+<div class="scroll"><table><thead><tr><th>Run</th><th>Marsh</th><th>Result</th><th class="n">Pads</th><th class="n">Payout</th><th class="n x-s">Stake</th><th class="n">Mosquitos</th></tr></thead><tbody id="h-rows"><tr><td colspan="7" class="muted">Loading your runs from the contract…</td></tr></tbody></table></div>
+<p class="muted small">Results and payout multipliers are public onchain. Your stake is encrypted, so stakes and mosquito amounts only show for runs played in this browser.</p></section>
+</div>
+
+<div>
+<section class="box"><h3>Season 1 prizes</h3><p class="muted" id="e-line"></p>
+<ul class="checks" id="checks"></ul><a class="btn small ghost" href="/prizes">How prizes work</a></section>
+
+<section class="box"><h3>Mosquitos</h3>
+<ul class="facts"><li><span>Balance</span><b>Encrypted onchain</b></li><li><span>Won or lost in this browser</span><b id="m-net">-</b></li></ul>
+<p class="muted small">Only your frog key can open your balance. You see it in the game, top of the screen. Mosquitos are free points with no monetary value.</p></section>
+</div>
+</div>
+
+<section class="box"><h3>Where we can reach you</h3><p class="muted">Only the ZFROG team can read these. They are used to reach you and to send a prize, and for nothing else. All optional, and you can empty them at any time.</p>
 <form class="card" id="form" autocomplete="off">
 <label>X handle<input name="x" maxlength="16" placeholder="@yourhandle"></label>
 <label>Telegram handle<input name="telegram" maxlength="33" placeholder="@yourhandle"></label>
@@ -29,9 +70,12 @@
 <label class="full">Anything we should know<textarea name="note" maxlength="280" placeholder="Optional"></textarea></label>
 <label class="check full"><input type="checkbox" name="contactOk"><span>The ZFROG team may contact me about Hood Up and Season 1 prizes.</span></label>
 <div class="full cta" style="align-items:center"><button class="btn" id="save" type="submit">Save</button><span class="msg" id="msg" role="status"></span></div>
-</form></div>
-<p class="muted" style="margin-top:18px">Signed in as <b id="email"></b>. Your frog: <span id="addr">-</span>. <a href="#" id="out">Sign out</a></p>
-<div class="cta" style="margin-top:8px"><a class="btn" href="/play">Play</a><a class="btn ghost" href="/ladder">Ladder</a></div></div>
+</form></section>
+
+<section class="box"><h3>Account</h3>
+<ul class="facts"><li><span>Signed in as</span><b id="email"></b></li><li><span>Your frog</span><b><a id="addr" target="_blank" rel="noopener">-</a></b></li><li><span>Frog key</span><b id="keynote">Kept encrypted with your account, and in this browser</b></li></ul>
+<div class="cta"><button class="btn small ghost" id="out" type="button">Sign out</button></div></section>
+</div>
 </div></main>
 <script src="/assets/app.js"></script><script src="/assets/site.js"></script><script>
 (function(){
@@ -39,27 +83,80 @@
   var say=function(el,t,c){el.textContent=t;el.className='msg '+(c||'')};
   var short=function(a){return a.slice(0,6)+'…'+a.slice(-4)};
   var show=function(id,on){$(id).style.display=on?'block':'none'};
-  var mail='';
+  var num=function(n){return Number(n).toLocaleString('en-US')};
+  var el=function(tag,cls,txt){var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e};
+  var mail='', state=null;
+  var LABEL={busted:'Caught by a Watcher',banked:'Banked',arrived:'Reached FROG Mark 1',active:'In progress'};
+  var stakeOf=function(id){ try{ var v=Number(localStorage.getItem('hoodup-stake-'+id)); return v>0?v:null }catch(e){ return null } };
 
+  function history(c){
+    var t=$('h-rows'), runs=c&&c.history; t.textContent='';
+    var line=function(txt){ var tr=el('tr'), td=el('td','muted',txt); td.colSpan=7; tr.appendChild(td); t.appendChild(tr) };
+    if(!c) return line('Your runs could not be read from Sepolia right now. Reload in a minute.');
+    if(!runs) return line('Your run history could not be read right now. Your totals above are correct.');
+    if(!runs.length){ $('h-count').textContent=''; return line('No run yet. Your first one will show up here.') }
+    $('h-count').textContent=runs.length+(runs.length===1?' run':' runs');
+    var net=0, known=0, paid=0, done=0, best=0;
+    runs.forEach(function(r){
+      var tr=el('tr'), st=stakeOf(r.id), over=r.status!=='active';
+      var a=el('td','mono','#'+r.id); tr.appendChild(a);
+      var m=el('td'); m.textContent=r.marsh; var when=el('span','when',r.at?new Date(r.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):''); m.appendChild(when); tr.appendChild(m);
+      var res=el('td'); res.appendChild(el('span','badge '+r.status,LABEL[r.status]||r.status)); tr.appendChild(res);
+      tr.appendChild(el('td','n',String(r.opened)));
+      tr.appendChild(el('td','n',over?(r.mult?'x'+(r.mult/100).toFixed(2).replace(/0$/,''):'x0'):'-'));
+      tr.appendChild(el('td','n x-s',st?num(st):'hidden'));
+      var g=null; if(st&&over){ g=Math.floor(st*r.mult/100)-st; net+=g; known++ }
+      tr.appendChild(el('td','n '+(g==null?'':g>=0?'up':'down'),g==null?'-':(g>=0?'+':'')+num(g)));
+      if(over){ done++; if(r.mult>0) paid++; if(r.mult>best) best=r.mult }
+      t.appendChild(tr);
+    });
+    $('t-rate').textContent=done?Math.round(100*paid/done)+'%':'-';
+    $('t-best').textContent=best?'x'+(best/100).toFixed(2).replace(/0$/,''):'-';
+    var mn=$('m-net'); mn.textContent=known?(net>=0?'+':'')+num(net)+' over '+known+(known===1?' run':' runs'):'No run in this browser yet'; mn.className=known?(net>=0?'up':'down'):'';
+  }
+  function checklist(d){
+    var c=d.chain, p=d.profile, items=[
+      ['Account created',true],
+      ['At least one run this season',!!(c&&c.runs>0),'/play','Play a run'],
+      ['X handle on your profile',!!p.x,'#form','Add it below'],
+      ['A wallet to receive a prize',!!(p.evmWallet||p.solWallet),'#form','Add it below'],
+      ['We may contact you',!!p.contactOk,'#form','Tick the box below']];
+    var ul=$('checks'), done=0; ul.textContent='';
+    items.forEach(function(i){ var li=el('li',i[1]?'ok':''); li.appendChild(el('span','',i[0])); if(i[1]) done++; else if(i[2]){ var a=el('a','',i[3]); a.href=i[2]; li.appendChild(a) } ul.appendChild(li) });
+    $('e-line').textContent=done===items.length?'You are in the running. Climb the ladder.':done+' of '+items.length+' done. Finish the list to be eligible.';
+  }
   function fill(d){
-    $('email').textContent=d.email; $('addr').textContent=d.frog?short(d.frog):'-';
-    var c=d.chain; $('c-name').textContent=c&&c.name?c.name:'not chosen yet'; $('c-xp').textContent=c?c.xp.toLocaleString('en-US'):'0'; $('c-cross').textContent=c?c.arrivals:'0'; $('c-left').textContent=c?c.left:'5';
+    state=d; var c=d.chain, name=c&&c.name;
+    $('title').style.display='none'; $('who').style.display='none'; var nb=document.querySelector('nav a.in'); if(nb) nb.textContent='My profile';
+    $('c-name').textContent=name||'Your frog';
+    var sub=[]; if(d.profile.x) sub.push('@'+d.profile.x); if(d.frog) sub.push('frog '+short(d.frog)); sub.push(d.email); $('c-sub').textContent=sub.join('  ·  ');
+    show('noname',!!d.frog&&!!c&&!name);
+    $('email').textContent=d.email; var a=$('addr'); a.textContent=d.frog?short(d.frog):'-'; if(d.frog) a.href='https://sepolia.etherscan.io/address/'+d.frog;
+    $('t-xp').textContent=c?num(c.xp):'-'; $('t-runs').textContent=c?num(c.runs):'-'; $('t-cross').textContent=c?num(c.arrivals):'-';
+    var left=c?c.left:5, pips=$('d-pips'); pips.textContent=''; pips.className='pips'+(c?'':' off'); for(var i=0;i<Math.max(5,left);i++) pips.appendChild(el('i',c&&i<left?'on':''));
+    $('d-left').textContent=c?(left===0?'No run left today':left+(left===1?' run':' runs')+' left today'):'Could not reach Sepolia';
+    $('d-bonus').textContent=c?c.bonusGames:'-'; $('d-ref').textContent=c?c.referrals+' of 10':'-';
+    $('b-play').textContent=c&&c.active?'Resume your run':'Play a run';
+    $('inv').value=location.origin+'/play'+(name?'?ref='+encodeURIComponent(name):'');
     ['x','telegram','evmWallet','solWallet','note'].forEach(function(k){form[k].value=d.profile[k]||''}); form.contactOk.checked=!!d.profile.contactOk;
     if(!form.x.value&&c&&c.handle) form.x.value=c.handle;
+    if(d.test) $('keynote').textContent='In this browser only (test account)';
+    history(c); checklist(d);
+    if(d.frog) fetch('/api/ladder').then(function(r){return r.json()}).then(function(l){ var i=(l.rows||[]).findIndex(function(r){return r.player.toLowerCase()===d.frog.toLowerCase()}); $('t-rank').textContent=i>=0?'#'+(i+1):'Unranked' }).catch(function(){});
   }
   // After sign-in: make sure the account and this browser hold the same frog.
   function enter(){
-    show('signin',false); show('has',true); $('who').textContent='Your stats come from the contract. Your contact details stay with the ZFROG team.';
+    show('signin',false); show('has',true); $('who').textContent='Loading your profile…';
     return HU.load().then(function(d){
       var here=HU.address();
       if(!d.frog) return HU.link().then(fill,function(e){fill(d);say($('msg'),e.message,'bad')});
-      if(!here) return HU.restore().then(function(){fill(d)});
+      if(!here) return HU.restore().then(function(){fill(d)},function(e){fill(d);say($('msg'),e.message,'bad')});
       if(here.toLowerCase()!==d.frog.toLowerCase()){$('swap-addr').textContent=short(d.frog);show('swap',true)}
       fill(d);
-    }).catch(function(e){ if(e.status===401) return gate(); say($('msg'),e.message,'bad') });
+    }).catch(function(e){ if(e.status===401) return gate(); $('who').style.display='block'; $('who').textContent=e.message });
   }
   function gate(){
-    show('has',false); show('signin',true); $('who').textContent='Playing needs no account. A profile does.';
+    show('has',false); show('signin',true); $('title').style.display='block'; $('who').style.display='block'; $('who').textContent='Playing needs no account. A profile does.';
     return HU.me().then(function(m){
       var p=m.providers||{};
       if(m.test) show('test',true);
@@ -67,7 +164,7 @@
         s.onload=function(){ google.accounts.id.initialize({client_id:p.google,callback:function(r){ say($('msg-in'),'Signing in…'); HU.google(r.credential).then(enter).catch(function(e){say($('msg-in'),e.message,'bad')}) }});
           google.accounts.id.renderButton($('g-btn'),{theme:'filled_black',size:'large',shape:'pill',text:'continue_with',width:300}); };
         document.head.appendChild(s); }
-      if(p.email) show('f-mail',true); else { show('or',false); show('none-set',true) }
+      if(p.email) show('f-mail',true); else { $('or').textContent=p.google?'Sign-in with an email code opens soon.':''; if(!p.google) show('none-set',true) }
     });
   }
   $('f-mail').addEventListener('submit',function(ev){ev.preventDefault(); mail=this.email.value.trim(); $('b-mail').disabled=true; say($('msg-in'),'Sending…');
@@ -77,7 +174,8 @@
     HU.emailVerify(mail,this.code.value).then(function(){say($('msg-in'),'');return enter()}).catch(function(e){say($('msg-in'),e.message,'bad')}).then(function(){$('b-code').disabled=false}) });
   $('b-back').addEventListener('click',function(){location.reload()});
   $('b-swap').addEventListener('click',function(){ this.disabled=true; HU.restore().then(function(){location.reload()}).catch(function(e){say($('msg'),e.message,'bad')}) });
-  $('out').addEventListener('click',function(ev){ev.preventDefault(); HU.logout().then(function(){location.reload()})});
+  $('out').addEventListener('click',function(){ HU.logout().then(function(){location.reload()}) });
+  $('b-inv').addEventListener('click',function(){ var b=this, v=$('inv').value; (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(function(){b.textContent='Copied'},function(){$('inv').select()}); setTimeout(function(){b.textContent='Copy invite link'},1800) });
   form.addEventListener('submit',function(ev){ev.preventDefault(); say($('msg'),'Saving…'); $('save').disabled=true;
     var p={contactOk:form.contactOk.checked}; ['x','telegram','evmWallet','solWallet','note'].forEach(function(k){p[k]=form[k].value.trim()});
     HU.save(p).then(function(d){fill(d);say($('msg'),'Saved.','ok')}).catch(function(e){say($('msg'),e.message,'bad')}).then(function(){$('save').disabled=false}) });

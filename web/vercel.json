@@ -39,7 +39,7 @@
       "maxDuration": 20
     },
     "api/profile.js": {
-      "maxDuration": 15
+      "maxDuration": 30
     },
     "api/status.js": {
       "maxDuration": 15

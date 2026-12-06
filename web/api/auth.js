@@ -17,8 +17,8 @@ function limited(key, max, ms) {
   if (list.length >= max) return true;
   list.push(now); hits.set(key, list); if (hits.size > 5000) hits.clear(); return false;
 }
-async function account(email, provider) {
-  const key = S.NS + 'accounts/' + S.emailId(email) + '.json';
+async function account(email, provider, test) {
+  const key = (test ? 'test/' : '') + 'accounts/' + S.emailId(email) + '.json';
   const a = await store.read(key);
   if (!a) await store.write(key, { email, provider, createdAt: new Date().toISOString() });
 }
@@ -30,10 +30,6 @@ module.exports = async (req, res) => {
   try {
     if (b.action === 'me') {
       const out = { providers: { google: GOOGLE || null, email: !!RESEND || LOCAL || S.TEST }, test: S.TEST, email: S.emailOf(req), storage: store.available() };
-      if (b.check === true && store.available()) {   // one write and read, to prove the store works on this host
-        const k = 'health/check.json', v = { at: Date.now() };
-        await store.write(k, v); const back = await store.read(k); out.storageWorks = !!back && back.at === v.at;
-      }
       return res.status(200).json(out);
     }
     if (b.action === 'logout') { res.setHeader('set-cookie', S.clearCookie()); return res.status(200).json({ ok: true }); }
@@ -54,7 +50,7 @@ module.exports = async (req, res) => {
 
     const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
     if (!EMAIL.test(email) || email.length > 120) return fail(400, 'That does not look like an email address.');
-    const ckey = S.NS + 'codes/' + S.emailId(email) + '.json';
+    const ckey = (S.TEST ? 'test/' : '') + 'codes/' + S.emailId(email) + '.json';
 
     if (b.action === 'email-start') {
       if (!RESEND && !LOCAL && !S.TEST) return fail(503, 'Email sign-in is not set up yet.');
@@ -78,7 +74,7 @@ module.exports = async (req, res) => {
       if (c.tries >= 5) return fail(429, 'Too many wrong codes. Ask for a new one.');
       if (code.length !== 6 || !S.same(c.h, S.codeHash(email, code))) { await store.write(ckey, { ...c, tries: c.tries + 1 }); return fail(401, 'That code is not right.'); }
       await store.write(ckey, { sent: c.sent });   // used: the code is gone, the send history stays for the rate limit
-      await account(email, 'email'); res.setHeader('set-cookie', S.cookieFor(email));
+      await account(email, 'email', S.TEST); res.setHeader('set-cookie', S.cookieFor(email, S.TEST));
       return res.status(200).json({ ok: true, email });
     }
     return fail(400, 'Bad request.');
