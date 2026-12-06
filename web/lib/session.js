@@ -11,10 +11,16 @@ const b64 = b => Buffer.from(b).toString('base64url');
 const mac = (purpose, text) => crypto.createHmac('sha256', key(purpose)).update(text).digest('base64url');
 const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 
+// Test mode (OPEN_SIGNIN=1): no email is sent, the code is shown on screen, so anyone can use any address. It exists
+// to try the site before a mail sender is connected. Everything it creates lives under its own prefix and its
+// sessions are signed differently, so nothing from test mode survives into real sign-in.
+const TEST = process.env.OPEN_SIGNIN === '1' && !process.env.RESEND_API_KEY && !process.env.GOOGLE_CLIENT_ID;
+const NS = TEST ? 'test/' : '';
+const SES = TEST ? 'session:test' : 'session';
 const COOKIE = 'hu_session', DAYS = 30;
 function cookieFor(email) {
   const body = b64(JSON.stringify({ e: email, x: Date.now() + DAYS * 864e5 }));
-  return COOKIE + '=' + body + '.' + mac('session', body) + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + DAYS * 86400 + (process.env.VERCEL ? '; Secure' : '');
+  return COOKIE + '=' + body + '.' + mac(SES, body) + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=' + DAYS * 86400 + (process.env.VERCEL ? '; Secure' : '');
 }
 const clearCookie = () => COOKIE + '=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0' + (process.env.VERCEL ? '; Secure' : '');
 /** The signed-in email, or null. */
@@ -23,7 +29,7 @@ function emailOf(req) {
   const m = String(req.headers.cookie || '').split(/;\s*/).find(c => c.startsWith(COOKIE + '='));
   if (!m) return null;
   const [body, sig] = m.slice(COOKIE.length + 1).split('.');
-  if (!body || !sig || !same(sig, mac('session', body))) return null;
+  if (!body || !sig || !same(sig, mac(SES, body))) return null;
   try { const j = JSON.parse(Buffer.from(body, 'base64url').toString()); return j.x > Date.now() && typeof j.e === 'string' ? j.e : null; } catch (e) { return null; }
 }
 const emailId = email => crypto.createHash('sha256').update('hoodup-account:' + email).digest('hex');
@@ -50,4 +56,4 @@ function guard(req, res) {
   return req.body && typeof req.body === 'object' ? req.body : {};
 }
 const ipOf = req => String(req.headers['x-real-ip'] || req.headers['x-vercel-forwarded-for'] || (req.socket && req.socket.remoteAddress) || 'unknown').split(',')[0].trim();
-module.exports = { ready, cookieFor, clearCookie, emailOf, emailId, codeHash, same, seal, open, guard, ipOf };
+module.exports = { TEST, NS, ready, cookieFor, clearCookie, emailOf, emailId, codeHash, same, seal, open, guard, ipOf };

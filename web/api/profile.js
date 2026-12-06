@@ -22,14 +22,14 @@ module.exports = async (req, res) => {
   const email = S.emailOf(req);
   if (!email) return fail(401, 'Sign in first.');
   if (!store.available()) return fail(503, 'Account storage is not connected on this host yet.');
-  const akey = 'accounts/' + S.emailId(email) + '.json';
+  const akey = S.NS + 'accounts/' + S.emailId(email) + '.json';
   try {
     let a = (await store.read(akey)) || { email, createdAt: new Date().toISOString() };
 
     if (b.action === 'link') {            // attach the frog in this browser to the account
       if (a.frog) return fail(409, 'This account already has a frog.');
       if (typeof b.privateKey !== 'string' || !KEY.test(b.privateKey)) return fail(400, 'Bad request.');
-      const address = new ethers.Wallet(b.privateKey).address, fkey = 'frogs/' + address.toLowerCase() + '.json';
+      const address = new ethers.Wallet(b.privateKey).address, fkey = S.NS + 'frogs/' + address.toLowerCase() + '.json';
       const owner = await store.read(fkey);
       if (owner && owner.id !== S.emailId(email)) return fail(409, 'The frog in this browser already belongs to another account.');
       await store.write(fkey, { id: S.emailId(email) });

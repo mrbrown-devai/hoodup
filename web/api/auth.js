@@ -18,7 +18,7 @@ function limited(key, max, ms) {
   list.push(now); hits.set(key, list); if (hits.size > 5000) hits.clear(); return false;
 }
 async function account(email, provider) {
-  const key = 'accounts/' + S.emailId(email) + '.json';
+  const key = S.NS + 'accounts/' + S.emailId(email) + '.json';
   const a = await store.read(key);
   if (!a) await store.write(key, { email, provider, createdAt: new Date().toISOString() });
 }
@@ -29,7 +29,7 @@ module.exports = async (req, res) => {
   const ip = S.ipOf(req);
   try {
     if (b.action === 'me') {
-      const out = { providers: { google: GOOGLE || null, email: !!RESEND || LOCAL }, email: S.emailOf(req), storage: store.available() };
+      const out = { providers: { google: GOOGLE || null, email: !!RESEND || LOCAL || S.TEST }, test: S.TEST, email: S.emailOf(req), storage: store.available() };
       if (b.check === true && store.available()) {   // one write and read, to prove the store works on this host
         const k = 'health/check.json', v = { at: Date.now() };
         await store.write(k, v); const back = await store.read(k); out.storageWorks = !!back && back.at === v.at;
@@ -54,10 +54,10 @@ module.exports = async (req, res) => {
 
     const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
     if (!EMAIL.test(email) || email.length > 120) return fail(400, 'That does not look like an email address.');
-    const ckey = 'codes/' + S.emailId(email) + '.json';
+    const ckey = S.NS + 'codes/' + S.emailId(email) + '.json';
 
     if (b.action === 'email-start') {
-      if (!RESEND && !LOCAL) return fail(503, 'Email sign-in is not set up yet.');
+      if (!RESEND && !LOCAL && !S.TEST) return fail(503, 'Email sign-in is not set up yet.');
       const old = await store.read(ckey), now = Date.now();
       const sent = ((old && old.sent) || []).filter(t => now - t < 15 * 60000);
       if (sent.length >= 3) return fail(429, 'Three codes were already sent to this address. Wait 15 minutes.');
@@ -67,7 +67,8 @@ module.exports = async (req, res) => {
         const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + RESEND, 'content-type': 'application/json' },
           body: JSON.stringify({ from: FROM, to: [email], subject: code + ' is your Hood Up code', text: 'Your Hood Up sign-in code is ' + code + '.\n\nIt works for 10 minutes. If you did not ask for it, ignore this email.' }) });
         if (!r.ok) { console.error('mail failed:', r.status); return fail(502, 'The code could not be sent. Try again, or use Google.'); }
-      } else console.log('[local only] sign-in code for ' + email + ': ' + code);
+      } else if (S.TEST) return res.status(200).json({ ok: true, testCode: code });
+      else console.log('[local only] sign-in code for ' + email + ': ' + code);
       return res.status(200).json({ ok: true });
     }
     if (b.action === 'email-verify') {
