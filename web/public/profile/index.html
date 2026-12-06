@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Your Hood Up profile</title><meta name="description" content="Your frog, your public stats and the private details used to reach winners.">
+<meta property="og:title" content="Your Hood Up profile"><meta property="og:description" content="Your frog, your public stats and the private details used to reach winners."><meta property="og:image" content="/assets/img/hero.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/assets/site.css"></head><body>
+<main class="page"><div class="wrap"><h1>Your profile</h1>
+<p class="lead" id="who">Looking for your frog in this browser…</p>
+<div id="none" class="box" style="display:none"><h3>No frog here yet</h3><p class="muted">Your frog is created the first time you play in this browser. If you play on another device, back up the frog key there (Ladder screen in the game) and restore it here.</p><a class="btn" href="/play">Play your first run</a></div>
+<div id="has" style="display:none">
+<div class="stat"><div><b id="c-name">-</b><span>ladder name (public, onchain)</span></div><div><b id="c-xp">0</b><span>Pond XP</span></div><div><b id="c-cross">0</b><span>marshes crossed</span></div><div><b id="c-left">5</b><span>runs left today</span></div></div>
+<div class="box"><h3>Private details</h3><p class="muted">Only the ZFROG team can read these. They are used to reach you if you win, and for nothing else. You can clear them at any time by saving empty fields.</p>
+<form class="card" id="form" autocomplete="off">
+<label>Email<input name="email" type="email" maxlength="120" placeholder="you@example.com" autocomplete="email"></label>
+<label>X handle<input name="x" maxlength="16" placeholder="@yourhandle"></label>
+<label>Telegram handle<input name="telegram" maxlength="33" placeholder="@yourhandle"></label>
+<label>Payout wallet<input name="wallet" maxlength="44" placeholder="0x… or a Solana address"></label>
+<label class="full">Anything we should know<textarea name="note" maxlength="280" placeholder="Optional"></textarea></label>
+<label class="check full"><input type="checkbox" name="contactOk"><span>The ZFROG team may contact me about Hood Up and Season 1 prizes using these details.</span></label>
+<div class="full cta" style="align-items:center"><button class="btn" id="save" type="submit">Save</button><span class="msg" id="msg" role="status"></span></div>
+</form></div>
+<p class="muted" style="margin-top:18px">Your frog is a key stored in this browser, <span id="addr"></span>. There is no password: the key signs what you save here. The email is not verified yet, so check it for typos.</p></div>
+</div></main>
+<script src="/assets/app.js"></script><script src="/assets/site.js"></script><script>
+(function(){
+  var $=function(i){return document.getElementById(i)}, form=$('form'), msg=$('msg');
+  var say=function(t,c){msg.textContent=t;msg.className='msg '+(c||'')};
+  var addr=window.HU?HU.address():null;
+  if(!addr){$('who').textContent='Your frog lives in the browser you play in.';$('none').style.display='block';return}
+  $('has').style.display='block'; $('addr').textContent=addr.slice(0,6)+'…'+addr.slice(-4); $('who').textContent='Public stats come from the contract. Private details stay with the ZFROG team.';
+  var fill=function(d){
+    if(d.chain){$('c-name').textContent=d.chain.name||'not chosen yet';$('c-xp').textContent=d.chain.xp.toLocaleString('en-US');$('c-cross').textContent=d.chain.arrivals;$('c-left').textContent=d.chain.left;if(d.chain.handle&&!form.x.value)form.x.value=d.chain.handle;}
+    if(d.profile){['email','x','telegram','wallet','note'].forEach(function(k){form[k].value=d.profile[k]||''});form.contactOk.checked=!!d.profile.contactOk;}
+    if(d.storage===false){say('Private details cannot be saved on this host yet.','bad');$('save').disabled=true}
+  };
+  HU.load().then(fill).catch(function(e){say(e.message,'bad')});
+  form.addEventListener('submit',function(ev){ev.preventDefault();say('Saving…');$('save').disabled=true;
+    var p={email:form.email.value.trim(),x:form.x.value.trim(),telegram:form.telegram.value.trim(),wallet:form.wallet.value.trim(),note:form.note.value.trim(),contactOk:form.contactOk.checked};
+    HU.save(p).then(function(d){fill(d);say('Saved.','ok')}).catch(function(e){say(e.message,'bad')}).then(function(){$('save').disabled=false});
+  });
+})();
+</script></body></html>

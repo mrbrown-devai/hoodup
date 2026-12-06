@@ -34,6 +34,16 @@
   "functions": {
     "api/fuel.js": {
       "maxDuration": 20
+    },
+    "api/ladder.js": {
+      "maxDuration": 20
+    },
+    "api/profile.js": {
+      "maxDuration": 15
+    },
+    "api/status.js": {
+      "maxDuration": 15
     }
-  }
+  },
+  "cleanUrls": true
 }

@@ -4,3 +4,4 @@ node_modules
 .burner.json
 *.log
 .faucet.json
+.data

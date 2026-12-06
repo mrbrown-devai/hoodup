@@ -1,0 +1,31 @@
+// Shared by every site page: navigation, footer, and the ladder table.
+(function () {
+  var here = location.pathname.replace(/\/+$/, '') || '/';
+  var links = [['/play', 'Play'], ['/ladder', 'Ladder'], ['/prizes', 'Prizes'], ['/profile', 'Profile']];
+  var nav = document.createElement('nav'), wrap = document.createElement('div'); wrap.className = 'wrap';
+  var logo = document.createElement('a'); logo.className = 'logo'; logo.href = '/'; logo.innerHTML = 'Hood <b>Up</b>'; wrap.appendChild(logo);
+  links.forEach(function (l) { var a = document.createElement('a'); a.className = 'l' + (here === l[0] ? ' on' : ''); a.href = l[0]; a.textContent = l[1]; wrap.appendChild(a); });
+  nav.appendChild(wrap); document.body.insertBefore(nav, document.body.firstChild);
+
+  var f = document.createElement('footer');
+  f.innerHTML = '<div class="wrap"><p>Hood Up is a ZFROG Gaming project, built on the Zama Protocol and live on Sepolia testnet. Independent community project, not affiliated with Zama.</p><p>Mosquitos are free in-game points with no monetary value. <span id="f-contract"></span> <a href="/api/status">Status</a></p></div>';
+  document.body.appendChild(f);
+  fetch('/api/config').then(function (r) { return r.json(); }).then(function (c) {
+    if (!/^0x[0-9a-fA-F]{40}$/.test(c.address || '')) return;
+    var a = document.createElement('a'); a.href = 'https://sepolia.etherscan.io/address/' + c.address; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Contract ' + c.address.slice(0, 6) + '…' + c.address.slice(-4);
+    var s = document.getElementById('f-contract'); s.appendChild(a); s.appendChild(document.createTextNode(' · '));
+  }).catch(function () { });
+
+  // Fills a <tbody> with ladder rows. Names and handles come from other players: text only, never HTML.
+  window.renderLadder = function (tbody, rows, limit, mine) {
+    tbody.textContent = '';
+    rows.slice(0, limit).forEach(function (r, i) {
+      var tr = document.createElement('tr'); if (mine && r.player.toLowerCase() === mine.toLowerCase()) tr.className = 'me';
+      var cell = function (cls, txt) { var td = document.createElement('td'); if (cls) td.className = cls; td.textContent = txt; tr.appendChild(td); return td; };
+      cell('n', String(i + 1)); var nm = cell('', r.name || (r.player.slice(0, 6) + '…' + r.player.slice(-4)));
+      if (r.handle) { var a = document.createElement('a'); a.className = 'handle'; a.href = 'https://x.com/' + encodeURIComponent(r.handle); a.target = '_blank'; a.rel = 'noopener'; a.textContent = '@' + r.handle; a.title = 'X handle as typed by the player, not verified'; nm.appendChild(a); }
+      cell('n', String(r.arrivals)); cell('n hide-s', String(r.runs)); cell('n xp', r.xp.toLocaleString('en-US'));
+      tbody.appendChild(tr);
+    });
+  };
+})();

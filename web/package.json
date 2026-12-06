@@ -3,9 +3,11 @@
   "private": true,
   "description": "Hood Up: the game page and the two small endpoints that let players play without a wallet.",
   "dependencies": {
-    "ethers": "^6.16.0"
+    "ethers": "^6.16.0",
+    "@vercel/blob": "^2.0.0"
   },
   "overrides": {
-    "ws": "^8.22.3"
+    "ws": "^8.22.3",
+    "zod": "^4.6.6"
   }
 }

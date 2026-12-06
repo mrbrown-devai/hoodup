@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hood Up prize pool: Season 1</title><meta name="description" content="What the top frogs of Season 1 win, and how winners are decided.">
+<meta property="og:title" content="Hood Up prize pool: Season 1"><meta property="og:description" content="What the top frogs of Season 1 win, and how winners are decided."><meta property="og:image" content="/assets/img/hero.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/assets/site.css"></head><body>
+<main class="page"><div class="wrap"><h1>Season 1 prize pool</h1>
+<p class="lead" id="p-lead">The top frogs of the season share the pool below.</p>
+<div id="pool"></div>
+<div class="two" style="margin-top:44px">
+<div class="box"><h3>How the ranking works</h3><ul>
+<li>The live ladder shows Pond XP: risky pads opened in runs you walked away from, and marshes crossed.</li>
+<li>Your mosquito profit is encrypted onchain. Nobody can see it during the season, so nobody can aim at the cut-off.</li>
+<li>When the season closes, the contract opens every score and the final ranking is the mosquito profit.</li></ul></div>
+<div class="box"><h3>Who can win</h3><ul>
+<li>Anyone. The game is free and needs no wallet.</li>
+<li>You need an X handle on your profile, and you prove it is yours when you claim.</li>
+<li>One prize per person. Farmed or duplicate accounts are removed, and the ZFROG team has the final say.</li>
+<li>Fill in a payout wallet on your profile so a prize can reach you.</li></ul></div></div>
+<p class="muted" style="margin-top:26px">Mosquitos are free in-game points with no monetary value. Nothing can be bought in Hood Up. Prizes are a gift from the ZFROG community to its best players.</p>
+<div class="cta" style="margin-top:22px"><a class="btn" href="/play">Play</a><a class="btn ghost" href="/profile">Fill in your profile</a></div></div></main>
+<script src="/assets/site.js"></script><script>
+fetch('/assets/season.json').then(function(r){return r.json()}).then(function(s){
+  var pool=document.getElementById('pool');
+  if(!s.prizes||!s.prizes.length){var b=document.createElement('div');b.className='box';var h=document.createElement('h3');h.textContent='To be announced';var p=document.createElement('p');p.className='muted';p.style.margin='0';p.textContent='The Season 1 prize pool will be published here before the season closes.';b.appendChild(h);b.appendChild(p);pool.appendChild(b);document.getElementById('p-lead').textContent='The top frogs of the season will share a prize pool.';}
+  else s.prizes.forEach(function(x){var d=document.createElement('div');d.className='prize';var r=document.createElement('b');r.textContent=x.rank;var w=document.createElement('span');w.textContent=x.reward;d.appendChild(r);d.appendChild(w);pool.appendChild(d)});
+  if(s.ends){var e=document.createElement('p');e.className='muted';e.style.marginTop='18px';e.textContent=s.season+' closes on '+s.ends+'.';pool.appendChild(e)}
+}).catch(function(){});
+</script></body></html>
