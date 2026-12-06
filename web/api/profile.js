@@ -1,77 +1,63 @@
-// A player's profile. Two halves:
-//   public, onchain: ladder name, X handle, runs, crossings, Pond XP, runs left today (read from the contract);
-//   private, here: email, Telegram, payout wallet and a note, used only to reach winners.
-// There is no password. The player proves who they are by signing the request with the key their browser holds
-// (the same key that plays). Only that key can read or change its private details.
+// A signed-in player's profile.
+//   From the contract (public): ladder name, runs, crossings, Pond XP, runs left today.
+//   Stored here (private): X handle, Telegram handle, EVM and Solana wallets, a note. Used only to reach winners.
+// The account also keeps the player's frog key, encrypted, so the same frog follows them to another device.
+// One account holds one frog, and a frog belongs to one account.
 const { ethers, game } = require('../lib/chain');
+const S = require('../lib/session');
 const store = require('../lib/store');
 
 const FIELDS = {
-  email: v => v === '' || (v.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)),
-  x: v => /^[A-Za-z0-9_]{0,15}$/.test(v),
-  telegram: v => /^[A-Za-z0-9_]{0,32}$/.test(v),
-  wallet: v => v === '' || /^0x[0-9a-fA-F]{40}$/.test(v) || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(v),   // EVM or Solana address
-  note: v => v.length <= 280,
+  x: [/^[A-Za-z0-9_]{0,15}$/, 'X handle'],
+  telegram: [/^[A-Za-z0-9_]{0,32}$/, 'Telegram handle'],
+  evmWallet: [/^(0x[0-9a-fA-F]{40})?$/, 'ETH wallet'],
+  solWallet: [/^([1-9A-HJ-NP-Za-km-z]{32,44})?$/, 'SOL wallet'],
+  note: [/^[\s\S]{0,280}$/, 'note'],
 };
-const hits = new Map();
-const fail = (res, code, error) => res.status(code).json({ error });
+const KEY = /^0x[0-9a-fA-F]{64}$/;
 
 module.exports = async (req, res) => {
-  res.setHeader('cache-control', 'no-store');
-  if (req.method !== 'POST') return fail(res, 405, 'POST only');
-  const site = req.headers['sec-fetch-site'];
-  if (site && site !== 'same-origin') return fail(res, 403, 'Not allowed from another site.');
-  if (!/^application\/json/i.test(String(req.headers['content-type'] || ''))) return fail(res, 415, 'JSON only.');
-  const b = req.body && typeof req.body === 'object' ? req.body : {};
-  const action = b.action === 'save' ? 'save' : b.action === 'load' ? 'load' : null;
-  const address = typeof b.address === 'string' && ethers.isAddress(b.address) ? ethers.getAddress(b.address) : null;
-  const ts = Number(b.ts);
-  if (!action || !address || !Number.isFinite(ts) || typeof b.sig !== 'string') return fail(res, 400, 'Bad request.');
-  if (Math.abs(Date.now() - ts) > 5 * 60000) return fail(res, 400, 'This request is too old. Check the clock on your device and try again.');
-
-  const ip = String(req.headers['x-real-ip'] || req.headers['x-vercel-forwarded-for'] || (req.socket && req.socket.remoteAddress) || 'unknown').split(',')[0].trim();
-  const now = Date.now(), recent = (hits.get(ip) || []).filter(t => now - t < 3600e3);
-  if (recent.length >= 120) return fail(res, 429, 'Too many requests. Try again later.');
-  recent.push(now); hits.set(ip, recent); if (hits.size > 5000) hits.clear();
-
-  // Clean the private fields first: the signature covers exactly what will be stored.
-  let clean = null;
-  if (action === 'save') {
-    const p = b.profile && typeof b.profile === 'object' ? b.profile : {};
-    clean = {};
-    for (const k of Object.keys(FIELDS)) {
-      const v = typeof p[k] === 'string' ? p[k].trim().replace(/^@/, '') : '';
-      if (!FIELDS[k](v)) return fail(res, 400, 'Check the ' + (k === 'x' ? 'X handle' : k === 'wallet' ? 'wallet address' : k) + ' field.');
-      clean[k] = v;
-    }
-    clean.contactOk = p.contactOk === true;
-    if ((clean.email || clean.telegram) && !clean.contactOk) return fail(res, 400, 'Tick the box that lets the ZFROG team contact you.');
-  }
-  const signed = ['Hood Up profile', action, address.toLowerCase(), String(ts), action === 'save' ? JSON.stringify(b.profile) : ''].join('\n');
-  let signer = null; try { signer = ethers.verifyMessage(signed, b.sig); } catch (e) { }
-  if (!signer || signer.toLowerCase() !== address.toLowerCase()) return fail(res, 401, 'This request was not signed by your frog key.');
-
-  const key = 'profiles/' + address.toLowerCase() + '.json';
-  let priv = null, storage = store.available();
+  const b = S.guard(req, res); if (!b) return;
+  const fail = (c, e) => res.status(c).json({ error: e });
+  const email = S.emailOf(req);
+  if (!email) return fail(401, 'Sign in first.');
+  if (!store.available()) return fail(503, 'Account storage is not connected on this host yet.');
+  const akey = 'accounts/' + S.emailId(email) + '.json';
   try {
-    if (action === 'save') {
-      if (!storage) return fail(res, 503, 'Profile storage is not connected on this host yet.');
-      const old = await store.read(key);
-      priv = { ...clean, address, createdAt: (old && old.createdAt) || new Date().toISOString(), updatedAt: new Date().toISOString() };
-      await store.write(key, priv);
-    } else if (storage) priv = await store.read(key);
+    let a = (await store.read(akey)) || { email, createdAt: new Date().toISOString() };
+
+    if (b.action === 'link') {            // attach the frog in this browser to the account
+      if (a.frog) return fail(409, 'This account already has a frog.');
+      if (typeof b.privateKey !== 'string' || !KEY.test(b.privateKey)) return fail(400, 'Bad request.');
+      const address = new ethers.Wallet(b.privateKey).address, fkey = 'frogs/' + address.toLowerCase() + '.json';
+      const owner = await store.read(fkey);
+      if (owner && owner.id !== S.emailId(email)) return fail(409, 'The frog in this browser already belongs to another account.');
+      await store.write(fkey, { id: S.emailId(email) });
+      a = { ...a, frog: address, frogKey: S.seal(b.privateKey), updatedAt: new Date().toISOString() };
+      await store.write(akey, a);
+    } else if (b.action === 'restore') {  // hand the account's frog to a signed-in browser
+      if (!a.frog || !a.frogKey) return fail(404, 'This account has no frog yet.');
+      return res.status(200).json({ ok: true, address: a.frog, privateKey: S.open(a.frogKey) });
+    } else if (b.action === 'save') {
+      const p = b.profile && typeof b.profile === 'object' ? b.profile : {}, clean = {};
+      for (const k of Object.keys(FIELDS)) {
+        const v = typeof p[k] === 'string' ? p[k].trim().replace(k === 'x' || k === 'telegram' ? /^@/ : /^$/, '') : '';
+        if (!FIELDS[k][0].test(v)) return fail(400, 'Check the ' + FIELDS[k][1] + ' field.');
+        clean[k] = v;
+      }
+      a = { ...a, ...clean, contactOk: p.contactOk === true, updatedAt: new Date().toISOString() };
+      await store.write(akey, a);
+    } else if (b.action !== 'load') return fail(400, 'Bad request.');
+
+    let chain = null;
+    if (a.frog) try {
+      const g = game(), [p, left] = await Promise.all([g.profileOf(a.frog), g.gamesLeft(a.frog)]);
+      chain = { name: p.name, handle: p.handle, runs: Number(p.runs), arrivals: Number(p.arrivals), xp: Number(p.xp), left: Number(left) };
+    } catch (e) { chain = null; }
+    res.status(200).json({ ok: true, email, frog: a.frog || null, chain,
+      profile: { x: a.x || '', telegram: a.telegram || '', evmWallet: a.evmWallet || '', solWallet: a.solWallet || '', note: a.note || '', contactOk: !!a.contactOk } });
   } catch (e) {
-    console.error('profile store failed:', e && (e.code || e.name || 'error'));
-    if (action === 'save') return fail(res, 502, 'Could not save right now. Try again in a moment.');
-    storage = false;
+    console.error('profile failed:', e && (e.code || e.name || 'error'));
+    fail(502, 'Something went wrong on our side. Try again in a moment.');
   }
-
-  let chain = null;
-  try {
-    const g = game();
-    const [p, left] = await Promise.all([g.profileOf(address), g.gamesLeft(address)]);
-    chain = { name: p.name, handle: p.handle, runs: Number(p.runs), arrivals: Number(p.arrivals), xp: Number(p.xp), bonusGames: Number(p.bonusGames), referrals: Number(p.referrals), left: Number(left) };
-  } catch (e) { chain = null; }
-  const pub = priv ? { email: priv.email, x: priv.x, telegram: priv.telegram, wallet: priv.wallet, note: priv.note, contactOk: priv.contactOk, updatedAt: priv.updatedAt } : null;
-  res.status(200).json({ ok: true, address, chain, profile: pub, storage });
 };

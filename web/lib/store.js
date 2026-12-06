@@ -25,5 +25,9 @@ async function write(key, value) {
   fs.mkdirSync(path.dirname(file(key)), { recursive: true });
   fs.writeFileSync(file(key), body);
 }
+async function remove(key) {
+  if (hosted()) { const { del } = require('@vercel/blob'); try { await del(key); } catch (e) { } return; }
+  try { fs.unlinkSync(file(key)); } catch (e) { }
+}
 const available = () => hosted() || !process.env.VERCEL;
-module.exports = { read, write, available };
+module.exports = { read, write, remove, available };

@@ -1,40 +1,86 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Your Hood Up profile</title><meta name="description" content="Your frog, your public stats and the private details used to reach winners.">
-<meta property="og:title" content="Your Hood Up profile"><meta property="og:description" content="Your frog, your public stats and the private details used to reach winners."><meta property="og:image" content="/assets/img/hero.jpg"><meta name="twitter:card" content="summary_large_image">
+<title>Your Hood Up profile</title><meta name="description" content="Sign in, keep your frog across devices and tell us where to send a prize.">
+<meta property="og:title" content="Your Hood Up profile"><meta property="og:description" content="Sign in, keep your frog across devices and tell us where to send a prize."><meta property="og:image" content="/assets/img/hero.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/assets/site.css"></head><body>
 <main class="page"><div class="wrap"><h1>Your profile</h1>
-<p class="lead" id="who">Looking for your frog in this browser…</p>
-<div id="none" class="box" style="display:none"><h3>No frog here yet</h3><p class="muted">Your frog is created the first time you play in this browser. If you play on another device, back up the frog key there (Ladder screen in the game) and restore it here.</p><a class="btn" href="/play">Play your first run</a></div>
+<p class="lead" id="who">Checking if you are signed in…</p>
+
+<div id="signin" class="box" style="display:none;max-width:560px"><h3>Sign in or create your account</h3>
+<p class="muted">An account keeps your frog when you change browser or device, and it is how we reach you if you win. No password.</p>
+<div id="g-wrap" style="display:none;margin:18px 0 6px"><div id="g-btn"></div></div>
+<p class="muted" id="or" style="display:none;margin:14px 0 4px">or with a code sent to your email</p>
+<form id="f-mail" style="display:none"><label class="muted">Email<input name="email" type="email" maxlength="120" placeholder="you@example.com" autocomplete="email" required></label>
+<div class="cta" style="margin-top:14px"><button class="btn" type="submit" id="b-mail">Send me a code</button></div></form>
+<form id="f-code" style="display:none"><label class="muted">6-digit code sent to <b id="sent-to"></b><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" required></label>
+<div class="cta" style="margin-top:14px"><button class="btn" type="submit" id="b-code">Sign in</button><button class="btn ghost" type="button" id="b-back">Use another email</button></div></form>
+<p class="muted" id="none-set" style="display:none">Sign-in is not switched on yet. Come back soon.</p>
+<p class="msg" id="msg-in" role="status"></p></div>
+
 <div id="has" style="display:none">
 <div class="stat"><div><b id="c-name">-</b><span>ladder name (public, onchain)</span></div><div><b id="c-xp">0</b><span>Pond XP</span></div><div><b id="c-cross">0</b><span>marshes crossed</span></div><div><b id="c-left">5</b><span>runs left today</span></div></div>
-<div class="box"><h3>Private details</h3><p class="muted">Only the ZFROG team can read these. They are used to reach you if you win, and for nothing else. You can clear them at any time by saving empty fields.</p>
+<div id="swap" class="box" style="display:none;margin-bottom:22px"><h3>This browser has a different frog</h3><p class="muted">Your account already has a frog, <span id="swap-addr"></span>. Switch this browser to it to keep your name, runs and Pond XP.</p><button class="btn small" id="b-swap" type="button">Use my account's frog here</button></div>
+<div class="box"><h3>Where we can reach you</h3><p class="muted">Only the ZFROG team can read these. They are used to reach you and to send a prize, and for nothing else. All optional, and you can empty them at any time.</p>
 <form class="card" id="form" autocomplete="off">
-<label>Email<input name="email" type="email" maxlength="120" placeholder="you@example.com" autocomplete="email"></label>
 <label>X handle<input name="x" maxlength="16" placeholder="@yourhandle"></label>
 <label>Telegram handle<input name="telegram" maxlength="33" placeholder="@yourhandle"></label>
-<label>Payout wallet<input name="wallet" maxlength="44" placeholder="0x… or a Solana address"></label>
+<label>ETH wallet<input name="evmWallet" maxlength="42" placeholder="0x…"></label>
+<label>SOL wallet<input name="solWallet" maxlength="44" placeholder="Solana address"></label>
 <label class="full">Anything we should know<textarea name="note" maxlength="280" placeholder="Optional"></textarea></label>
-<label class="check full"><input type="checkbox" name="contactOk"><span>The ZFROG team may contact me about Hood Up and Season 1 prizes using these details.</span></label>
+<label class="check full"><input type="checkbox" name="contactOk"><span>The ZFROG team may contact me about Hood Up and Season 1 prizes.</span></label>
 <div class="full cta" style="align-items:center"><button class="btn" id="save" type="submit">Save</button><span class="msg" id="msg" role="status"></span></div>
 </form></div>
-<p class="muted" style="margin-top:18px">Your frog is a key stored in this browser, <span id="addr"></span>. There is no password: the key signs what you save here. The email is not verified yet, so check it for typos.</p></div>
+<p class="muted" style="margin-top:18px">Signed in as <b id="email"></b>. Your frog: <span id="addr">-</span>. <a href="#" id="out">Sign out</a></p>
+<div class="cta" style="margin-top:8px"><a class="btn" href="/play">Play</a><a class="btn ghost" href="/ladder">Ladder</a></div></div>
 </div></main>
 <script src="/assets/app.js"></script><script src="/assets/site.js"></script><script>
 (function(){
-  var $=function(i){return document.getElementById(i)}, form=$('form'), msg=$('msg');
-  var say=function(t,c){msg.textContent=t;msg.className='msg '+(c||'')};
-  var addr=window.HU?HU.address():null;
-  if(!addr){$('who').textContent='Your frog lives in the browser you play in.';$('none').style.display='block';return}
-  $('has').style.display='block'; $('addr').textContent=addr.slice(0,6)+'…'+addr.slice(-4); $('who').textContent='Public stats come from the contract. Private details stay with the ZFROG team.';
-  var fill=function(d){
-    if(d.chain){$('c-name').textContent=d.chain.name||'not chosen yet';$('c-xp').textContent=d.chain.xp.toLocaleString('en-US');$('c-cross').textContent=d.chain.arrivals;$('c-left').textContent=d.chain.left;if(d.chain.handle&&!form.x.value)form.x.value=d.chain.handle;}
-    if(d.profile){['email','x','telegram','wallet','note'].forEach(function(k){form[k].value=d.profile[k]||''});form.contactOk.checked=!!d.profile.contactOk;}
-    if(d.storage===false){say('Private details cannot be saved on this host yet.','bad');$('save').disabled=true}
-  };
-  HU.load().then(fill).catch(function(e){say(e.message,'bad')});
-  form.addEventListener('submit',function(ev){ev.preventDefault();say('Saving…');$('save').disabled=true;
-    var p={email:form.email.value.trim(),x:form.x.value.trim(),telegram:form.telegram.value.trim(),wallet:form.wallet.value.trim(),note:form.note.value.trim(),contactOk:form.contactOk.checked};
-    HU.save(p).then(function(d){fill(d);say('Saved.','ok')}).catch(function(e){say(e.message,'bad')}).then(function(){$('save').disabled=false});
-  });
+  var $=function(i){return document.getElementById(i)}, form=$('form');
+  var say=function(el,t,c){el.textContent=t;el.className='msg '+(c||'')};
+  var short=function(a){return a.slice(0,6)+'…'+a.slice(-4)};
+  var show=function(id,on){$(id).style.display=on?'block':'none'};
+  var mail='';
+
+  function fill(d){
+    $('email').textContent=d.email; $('addr').textContent=d.frog?short(d.frog):'-';
+    var c=d.chain; $('c-name').textContent=c&&c.name?c.name:'not chosen yet'; $('c-xp').textContent=c?c.xp.toLocaleString('en-US'):'0'; $('c-cross').textContent=c?c.arrivals:'0'; $('c-left').textContent=c?c.left:'5';
+    ['x','telegram','evmWallet','solWallet','note'].forEach(function(k){form[k].value=d.profile[k]||''}); form.contactOk.checked=!!d.profile.contactOk;
+    if(!form.x.value&&c&&c.handle) form.x.value=c.handle;
+  }
+  // After sign-in: make sure the account and this browser hold the same frog.
+  function enter(){
+    show('signin',false); show('has',true); $('who').textContent='Your stats come from the contract. Your contact details stay with the ZFROG team.';
+    return HU.load().then(function(d){
+      var here=HU.address();
+      if(!d.frog) return HU.link().then(fill,function(e){fill(d);say($('msg'),e.message,'bad')});
+      if(!here) return HU.restore().then(function(){fill(d)});
+      if(here.toLowerCase()!==d.frog.toLowerCase()){$('swap-addr').textContent=short(d.frog);show('swap',true)}
+      fill(d);
+    }).catch(function(e){ if(e.status===401) return gate(); say($('msg'),e.message,'bad') });
+  }
+  function gate(){
+    show('has',false); show('signin',true); $('who').textContent='Playing needs no account. A profile does.';
+    return HU.me().then(function(m){
+      var p=m.providers||{};
+      if(p.google){ show('g-wrap',true); var s=document.createElement('script'); s.src='https://accounts.google.com/gsi/client'; s.async=true;
+        s.onload=function(){ google.accounts.id.initialize({client_id:p.google,callback:function(r){ say($('msg-in'),'Signing in…'); HU.google(r.credential).then(enter).catch(function(e){say($('msg-in'),e.message,'bad')}) }});
+          google.accounts.id.renderButton($('g-btn'),{theme:'filled_black',size:'large',shape:'pill',text:'continue_with',width:300}); };
+        document.head.appendChild(s); }
+      if(p.email){ show('f-mail',true); show('or',!!p.google) }
+      if(!p.google&&!p.email) show('none-set',true);
+    });
+  }
+  $('f-mail').addEventListener('submit',function(ev){ev.preventDefault(); mail=this.email.value.trim(); $('b-mail').disabled=true; say($('msg-in'),'Sending…');
+    HU.emailStart(mail).then(function(){ $('sent-to').textContent=mail; show('f-mail',false); show('g-wrap',false); show('or',false); show('f-code',true); say($('msg-in'),'Check your inbox, and the spam folder.'); $('f-code').code.focus() })
+      .catch(function(e){say($('msg-in'),e.message,'bad')}).then(function(){$('b-mail').disabled=false}) });
+  $('f-code').addEventListener('submit',function(ev){ev.preventDefault(); $('b-code').disabled=true; say($('msg-in'),'Checking…');
+    HU.emailVerify(mail,this.code.value).then(function(){say($('msg-in'),'');return enter()}).catch(function(e){say($('msg-in'),e.message,'bad')}).then(function(){$('b-code').disabled=false}) });
+  $('b-back').addEventListener('click',function(){location.reload()});
+  $('b-swap').addEventListener('click',function(){ this.disabled=true; HU.restore().then(function(){location.reload()}).catch(function(e){say($('msg'),e.message,'bad')}) });
+  $('out').addEventListener('click',function(ev){ev.preventDefault(); HU.logout().then(function(){location.reload()})});
+  form.addEventListener('submit',function(ev){ev.preventDefault(); say($('msg'),'Saving…'); $('save').disabled=true;
+    var p={contactOk:form.contactOk.checked}; ['x','telegram','evmWallet','solWallet','note'].forEach(function(k){p[k]=form[k].value.trim()});
+    HU.save(p).then(function(d){fill(d);say($('msg'),'Saved.','ok')}).catch(function(e){say($('msg'),e.message,'bad')}).then(function(){$('save').disabled=false}) });
+
+  HU.me().then(function(m){ return m.email?enter():gate() }).catch(function(e){ $('who').textContent=e.message });
 })();
 </script></body></html>
