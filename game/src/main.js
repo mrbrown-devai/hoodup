@@ -5,7 +5,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { initAudio, sfx, setMuted } from './audio.js';
-import { QUESTIONS } from './questions.js';
+import { nextQuestion } from './questions.js';
 import { DIFF, genBoard, chainBoard, LIVE_NOTE } from './board.js';
 import { Chain, CFG, recheck, bankMult, goalMult, modeIndex, MODES } from './chain.js';
 
@@ -400,7 +400,7 @@ function useWarp() {
 function shieldOrb(from) { orb(from, () => tmp2.copy(G.pos).setY(1.1), Y, .6, () => { G.shieldVis = G.shields; G.bubbleKick = 1; sfx('shield'); for (let i = 0; i < 2; i++) ripple(G.pos, Y, .6 + i * .2, .5, 2.6 + i, 1.6); pulse('#sh'); ui(); }); }
 function ask(cell) {
   if (G.phase !== 'run') return;
-  G.phase = 'question'; const q = QUESTIONS[G.qi++ % QUESTIONS.length]; G.q = q; G.qCell = cell; G.qWon = false;
+  G.phase = 'question'; const q = nextQuestion(); G.q = q; G.qCell = cell; G.qWon = false;
   $('#q-title').textContent = q.q; const box = $('#q-ans'); box.innerHTML = '';
   q.a.forEach((a, i) => { const b = document.createElement('button'); b.className = 'ans'; b.innerHTML = '<span>' + 'ABC'[i] + '</span>' + a; b.onclick = () => answer(i); box.appendChild(b); });
   $('#q-why').textContent = ''; $('#q-go').style.display = 'none'; show('#question', true); sfx('sanct'); ui();
