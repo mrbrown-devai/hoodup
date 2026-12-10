@@ -489,10 +489,11 @@ async function openTopup() {
     box.style.cssText = 'position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:18px';
     box.innerHTML = '<div style="max-width:520px;width:100%;background:#12150f;border:1px solid rgba(255,210,8,.6);border-radius:18px;padding:26px;font:400 16px SG;color:#f2efe2">'
       + '<h3 style="font:700 26px SG;margin:0 0 8px">Top up your frog</h3>'
-      + '<p style="color:#c9c6b3;margin:0 0 16px;line-height:1.45">Your first game was on the house. From here your frog pays its own gas, in Sepolia test ETH. Send some to your frog from any wallet.</p>'
+      + '<p style="color:#c9c6b3;margin:0 0 16px;line-height:1.45">Your first game was on the house. From here each game is paid by your frog, in Sepolia test ETH. Send some to your frog from any wallet.</p>'
       + '<div style="font:500 13px SG;color:#96937f">Your frog address</div><div style="display:flex;gap:8px;margin:6px 0 16px"><input id="tu-addr" readonly style="flex:1;min-width:0;padding:11px 12px;background:#0c0f0b;border:1px solid #3a3e30;border-radius:10px;color:#f2efe2;font:400 13px JB"><button id="tu-copy" style="padding:0 16px;border:1px solid rgba(255,210,8,.55);border-radius:10px;color:#FFD208;font:700 14px SG">Copy</button></div>'
       + '<div id="tu-rows" style="border-top:1px solid #2a2e22"></div>'
       + '<p id="tu-tip" style="color:#c9c6b3;margin:16px 0;line-height:1.45"></p>'
+      + '<p style="margin:0 0 16px"><a href="https://faucet.quicknode.com/ethereum/sepolia" target="_blank" rel="noopener" style="color:#FFD208">Get free Sepolia ETH from the QuickNode faucet</a></p>'
       + '<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="tu-check" style="padding:13px 22px;background:#FFD208;color:#0b0d0a;border-radius:12px;font:700 16px SG">I sent it, check again</button><button id="tu-close" style="padding:13px 22px;border:1px solid #3a3e30;border-radius:12px;color:#f2efe2;font:700 16px SG">Close</button></div></div>';
     document.body.appendChild(box);
     box.querySelector('#tu-close').onclick = () => { box.style.display = 'none'; };
@@ -506,8 +507,8 @@ async function fillTopup(closeIfOk) {
   let t; try { t = await Chain.tank(); } catch (e) { tip.textContent = 'Could not read your balance from Sepolia. Try again in a moment.'; return; }
   box.querySelector('#tu-addr').value = t.address;
   const row = (k, v) => '<div style="display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid #2a2e22"><span style="color:#c9c6b3">' + k + '</span><b style="font:700 15px JB;color:#FFD208">' + v + '</b></div>';
-  rows.innerHTML = row('Your balance', fmtEth(t.balance) + ' ETH') + row('One game costs about', fmtEth(t.perGame) + ' ETH') + row('Games you can play now', t.games > 999 ? '999+' : String(t.games));
-  tip.textContent = t.games > 0 ? 'You are good to go. Close this and seal your stake.' : 'Send about ' + fmtEth(t.suggest) + ' Sepolia ETH to the address above. It arrives in about 15 seconds. Sepolia ETH is test money with no value.';
+  rows.innerHTML = row('Your balance', fmtEth(t.balance) + ' ETH') + row('One game costs', fmtEth(t.perGame) + ' ETH') + row('Games you can play now', t.games > 999 ? '999+' : String(t.games));
+  tip.textContent = t.games > 0 ? 'You are good to go. Close this and seal your stake.' : 'Send about ' + fmtEth(t.suggest) + ' Sepolia ETH (ten games) to the address above. It arrives in about 15 seconds. Sepolia ETH is test money with no value.';
   if (closeIfOk && t.games > 0) { box.style.display = 'none'; toast('Frog topped up. Seal your stake to play.'); }
 }
 // The player key is created silently. Returns true when a run left open by a reload was resumed.
@@ -565,7 +566,7 @@ async function openLadder() {
       const cell = (cls, txt) => { const e = document.createElement('span'); e.className = cls; e.textContent = txt; row.appendChild(e); return e; };
       cell('rk', String(i + 1)); const nm = cell('nm', r.name || Chain.short(r.player));
       if (r.handle) { const a = document.createElement('a'); a.href = 'https://x.com/' + encodeURIComponent(r.handle); a.target = '_blank'; a.rel = 'noopener'; a.textContent = '@' + r.handle; a.title = 'X handle as typed by the player, not verified'; nm.appendChild(a); }
-      cell('n', String(r.arrivals)); cell('n', String(r.runs)); cell('xp', fmt(r.xp)); box.appendChild(row);
+      cell('n', String(r.arrivals)); cell('n', String(r.runs)); cell('xp', (r.net > 0 ? '+' : '') + fmt(r.net)); box.appendChild(row);
     });
   } catch (e) { box.textContent = 'Could not read the ladder right now.'; console.error(e); }
 }

@@ -108,19 +108,24 @@ export class RealChain extends Base {
     return { tip, max };
   }
   /** Does the player key hold enough to send a seal? Nodes ask for gas limit x max fee up front. */
+  /** What the next run costs on top of gas: nothing for the first run, then the contract's price. */
+  async runCost() {
+    const [price, p] = await Promise.all([this.read.runPrice(), this.read.profileOf(this.account)]);
+    return p.runs >= 1n ? price : 0n;
+  }
   async sessionState() {
-    const [bal, f] = await Promise.all([this.rpc.getBalance(this.account), this._fees()]);
-    const need = (GAS.seal + GAS.hop) * f.max;
+    const [bal, f, cost] = await Promise.all([this.rpc.getBalance(this.account), this._fees(), this.runCost()]);
+    const need = (GAS.seal + GAS.hop) * f.max + cost;
     return { fuel: ethers.formatEther(bal), enough: bal >= need, need: ethers.formatEther(need) };
   }
   /** The frog's gas tank: what it holds, what a game costs now, and how many games that buys. */
   async tank() {
-    const [bal, f] = await Promise.all([this.rpc.getBalance(this.account), this._fees()]);
-    const need = (GAS.seal + GAS.hop) * f.max;              // what a node wants to see before it takes a seal
-    const perGame = RUN_GAS * f.max / 2n;                   // a typical full run, at about the going price
+    const [bal, f, price] = await Promise.all([this.rpc.getBalance(this.account), this._fees(), this.read.runPrice()]);
+    const need = (GAS.seal + GAS.hop) * f.max + price;      // what must be there before a paid run can be sealed
+    const perGame = RUN_GAS * f.max / 2n + price;           // the price of a run plus its gas, at about the going rate
     const games = bal < need ? 0 : Number((bal - need) / (perGame > 0n ? perGame : 1n)) + 1;
-    let suggest = need * 20n; const floor = ethers.parseEther('0.002'); if (suggest < floor) suggest = floor;
-    return { address: this.account, balance: ethers.formatEther(bal), perGame: ethers.formatEther(perGame), games, suggest: ethers.formatEther(suggest) };
+    const suggest = perGame * 10n + (GAS.seal + GAS.hop) * f.max;   // ten runs
+    return { address: this.account, balance: ethers.formatEther(bal), price: ethers.formatEther(price), perGame: ethers.formatEther(perGame), games, suggest: ethers.formatEther(suggest) };
   }
   /** Ask the game's wallet for gas money. The first game is on the house; after that the player tops up the frog. */
   async startSession() {
@@ -149,17 +154,17 @@ export class RealChain extends Base {
    * Send from the player key. Sends are strictly serialised: each one takes the next nonce and is broadcast before
    * the following one starts, so a hop can be queued right behind the proof of the previous hop.
    */
-  _send(fn, args, label) {
-    const run = this.queue.then(() => this._sendNow(fn, args, label));
+  _send(fn, args, label, value) {
+    const run = this.queue.then(() => this._sendNow(fn, args, label, value));
     this.queue = run.catch(() => { });
     return run;
   }
-  async _sendNow(fn, args, label) {
+  async _sendNow(fn, args, label, value) {
     if (this.nonce === null) this.nonce = await this.rpc.getTransactionCount(this.account, 'pending');
     const f = await this._fees();
     const nonce = this.nonce;
     try {
-      const tx = await this.game[fn](...args, { nonce, gasLimit: GAS[fn], maxFeePerGas: f.max, maxPriorityFeePerGas: f.tip });
+      const tx = await this.game[fn](...args, { nonce, gasLimit: GAS[fn], maxFeePerGas: f.max, maxPriorityFeePerGas: f.tip, ...(value ? { value } : {}) });
       this.nonce = nonce + 1; this._note(label || fn, tx.hash);
       return tx;
     } catch (e) { this.nonce = null; throw e; }
@@ -175,11 +180,11 @@ export class RealChain extends Base {
     throw new Error('Missing ' + name + ' event.');
   }
   /** Public decryption with KMS signatures, checked by the SDK. The relayer can lag a little behind the chain. */
-  async _public(handle) {
+  async _public(handle, second) {
     if (!handle || !HASH.test(handle) || /^0x0+$/.test(handle)) throw new Error('Nothing to decrypt yet.');
     const inst = await this._fhe();
     for (let i = 0; ; i++) {
-      try { const res = await inst.publicDecrypt([handle]); return { res, value: BigInt(Object.values(res.clearValues)[0]) }; }
+      try { const res = await inst.publicDecrypt(second ? [handle, second] : [handle]); return { res, value: BigInt(Object.values(res.clearValues)[0]) }; }
       catch (e) { if (i >= 20) throw e; await sleep(2000 + i * 300); }
     }
   }
@@ -187,7 +192,7 @@ export class RealChain extends Base {
   /** The public face of the player: ladder name, X handle, public stats and runs left today. */
   async profile() {
     const [p, left] = await Promise.all([this.read.profileOf(this.account), this.read.gamesLeft(this.account)]);
-    return { name: p.name, handle: p.handle, runs: Number(p.runs), arrivals: Number(p.arrivals), xp: Number(p.xp), left: Number(left), shared: p.shared && Number(p.day) === Math.floor(Date.now() / 86400000) };
+    return { name: p.name, handle: p.handle, runs: Number(p.runs), arrivals: Number(p.arrivals), xp: Number(p.xp), staked: Number(p.staked), banked: Number(p.banked), left: Number(left), shared: p.shared && Number(p.day) === Math.floor(Date.now() / 86400000) };
   }
   /** Choose a ladder name. `refName` is the name of the player who shared the invite link, if any. */
   async register(name, handle, refName) {
@@ -205,7 +210,7 @@ export class RealChain extends Base {
   async ladder() {
     const n = Number(await this.read.playerCount()), rows = [];
     for (let i = 0; i < n && i < 20000; i += 200) rows.push(...await this.read.ladder(i, 200));
-    return rows.map(e => ({ player: e.player, name: e.name, handle: e.handle, runs: Number(e.runs), arrivals: Number(e.arrivals), xp: Number(e.xp) })).filter(e => e.runs > 0).sort((a, b) => b.xp - a.xp || b.arrivals - a.arrivals);
+    return rows.map(e => ({ player: e.player, name: e.name, handle: e.handle, runs: Number(e.runs), arrivals: Number(e.arrivals), xp: Number(e.xp), net: Number(e.banked) - Number(e.staked) })).filter(e => e.runs > 0).sort((a, b) => b.net - a.net || b.arrivals - a.arrivals || b.xp - a.xp);
   }
 
   /** Pick a marsh and seal: the stake is encrypted here, the Watchers are drawn onchain. */
@@ -216,7 +221,8 @@ export class RealChain extends Base {
       const inst = await this._fhe();
       const enc = await inst.createEncryptedInput(CFG.address, this.account).add64(BigInt(stake)).encrypt();
       this._stage('tx');
-      const receipt = await this._mined(await this._send('seal', [mi, enc.handles[0], enc.inputProof], 'seal stake, encrypt marsh'), 'Sealing');
+      const cost = await this.runCost();
+      const receipt = await this._mined(await this._send('seal', [mi, enc.handles[0], enc.inputProof], 'seal stake, encrypt marsh', cost), 'Sealing');
       const ev = this._event(receipt, 'Sealed'); this.runId = ev.runId; this.mode = mi; this.marshHandle = null; this.lastProof = null; this.resolving = Promise.resolve();
       try { localStorage.setItem('hoodup-stake-' + this.runId, String(stake)); } catch (e) { }
       return { runId: this.runId, sanct: bits(ev.sanctMask), shard: bits(ev.shardMask) };
@@ -282,7 +288,7 @@ export class RealChain extends Base {
     if (!run) throw new Error('The run has not ended onchain yet.');
     let value, res = null;
     if (run.marshPublished) value = run.marshClear;
-    else ({ res, value } = await this._public(run.marshHandle));
+    else { ({ res } = await this._public(run.marshHandle, run.stakeHandle)); value = BigInt(res.clearValues[run.marshHandle] ?? Object.values(res.clearValues)[0]); }   // the marsh and the stake open together
     let onchain = null;
     try {
       if (res) await this._mined(await this._send('publishMarsh', [runId, res.abiEncodedClearValues, res.decryptionProof], 'publish marsh with KMS proof'), 'Publishing the marsh').catch(() => { });
@@ -338,7 +344,7 @@ class MockChain extends Base {
   async profile() { return { ...this.prof }; }
   async register(name, handle) { this._stage('tx'); await sleep(this.delay); this._stage(null); if (this.others.some(o => o.name.toLowerCase() === name.toLowerCase())) throw new Error('That name is taken. Pick another one.'); this.prof.name = name; this.prof.handle = handle; }
   async share() { await sleep(this.delay); if (this.prof.shared) throw new Error('already shared'); this.prof.shared = true; this.prof.left += 2; }
-  async ladder() { await sleep(this.delay / 2); return [...this.others, ...(this.prof.runs ? [{ player: this.account, ...this.prof }] : [])].sort((a, b) => b.xp - a.xp); }
+  async ladder() { await sleep(this.delay / 2); return [...this.others, ...(this.prof.runs ? [{ player: this.account, ...this.prof }] : [])].map(r => ({ net: r.xp * 10, ...r })).sort((a, b) => b.net - a.net); }
   _risky(pad) { const m = MODES[this.mode]; return Math.floor(pad / m.cols) > 0 && !goalPads(this.mode).includes(pad) && !this.sanct.includes(pad) && !this.shard.includes(pad); }
   _done(status) { const p = this.prof; p.runs++; if (status !== 'bust') p.xp += this.opened.filter(o => this._risky(o.pad)).length * (this.mode + 1); if (status === 'arrived') { p.arrivals++; p.xp += [10, 30, 60][this.mode]; } this.live = false; }
   _tx(label) { const hash = '0x' + Array.from({ length: 64 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join(''); this.txs.push({ label, hash, url: '#' }); }
