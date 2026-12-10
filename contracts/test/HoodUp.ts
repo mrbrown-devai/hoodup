@@ -74,7 +74,7 @@ describe("HoodUp", function () {
   async function seal(who: HardhatEthersSigner, stake: number, m = 0): Promise<bigint> {
     await register(who);
     const enc = await fhevm.createEncryptedInput(addr, who.address).add64(stake).encrypt();
-    const receipt = await (await game.connect(who).seal(m, enc.handles[0], enc.inputProof)).wait();
+    const receipt = await (await game.connect(who).seal(m, enc.handles[0], enc.inputProof, { value: await game.runPrice() })).wait();
     gasMax.seal = Math.max(gasMax.seal, Number(receipt!.gasUsed));
     return game.activeRun(who.address);
   }
@@ -93,7 +93,7 @@ describe("HoodUp", function () {
 
   async function publish(runId: bigint): Promise<bigint> {
     const run = await game.getRun(runId);
-    const res = await fhevm.publicDecrypt([run.marshHandle]);
+    const res = await fhevm.publicDecrypt([run.marshHandle, run.stakeHandle]);
     await (await game.connect(bob).publishMarsh(runId, res.abiEncodedClearValues, res.decryptionProof)).wait();
     return (await game.getRun(runId)).marshClear;
   }
@@ -221,7 +221,16 @@ describe("HoodUp", function () {
       await (await game.connect(alice).bank()).wait();
       expect(await balance(alice)).to.eq(before - 100n + 110n);
       expect(await score(alice)).to.eq(scoreBefore + 10n);
-      expect((await game.profileOf(alice.address)).xp).to.eq(1n);
+      // Pond XP and the public mosquito totals arrive when the finished run is settled with its proof.
+      const xpBefore = (await game.profileOf(alice.address)).xp;
+      const stakedBefore = (await game.profileOf(alice.address)).staked;
+      const bankedBefore = (await game.profileOf(alice.address)).banked;
+      await publish(runId);
+      const after = await game.profileOf(alice.address);
+      expect(after.xp).to.eq(xpBefore + 1n);
+      expect(after.staked).to.eq(stakedBefore + 100n);
+      expect(after.banked).to.eq(bankedBefore + 110n);
+      expect((await game.getRun(runId)).stakeClear).to.eq(100n);
       return;
     }
     this.skip();
@@ -421,7 +430,7 @@ describe("HoodUp", function () {
     for (let i = 0; i < 5; i++) await quick();
     expect(await game.gamesLeft(alice.address)).to.eq(0n);
     const enc = await fhevm.createEncryptedInput(addr, alice.address).add64(1).encrypt();
-    await expect(game.connect(alice).seal(0, enc.handles[0], enc.inputProof)).to.be.revertedWithCustomError(
+    await expect(game.connect(alice).seal(0, enc.handles[0], enc.inputProof, { value: await game.runPrice() })).to.be.revertedWithCustomError(
       game,
       "DailyLimit",
     );
@@ -430,7 +439,7 @@ describe("HoodUp", function () {
     expect(await game.gamesLeft(alice.address)).to.eq(2n);
     await quick();
     await quick();
-    await expect(game.connect(alice).seal(0, enc.handles[0], enc.inputProof)).to.be.revertedWithCustomError(
+    await expect(game.connect(alice).seal(0, enc.handles[0], enc.inputProof, { value: await game.runPrice() })).to.be.revertedWithCustomError(
       game,
       "DailyLimit",
     );
@@ -509,4 +518,57 @@ describe("HoodUp", function () {
     );
   });
 
+
+  it("the first run is free, later runs cost runPrice, and the owner collects", async function () {
+    const [, , , , carol] = await ethers.getSigners();
+    await register(carol);
+    const price = await game.runPrice();
+    const enc = async () => fhevm.createEncryptedInput(addr, carol.address).add64(50).encrypt();
+    let e = await enc();
+    await (await game.connect(carol).seal(0, e.handles[0], e.inputProof)).wait(); // free
+    await (await game.connect(carol).forfeit(await game.activeRun(carol.address))).wait();
+    e = await enc();
+    await expect(game.connect(carol).seal(0, e.handles[0], e.inputProof)).to.be.revertedWithCustomError(game, "PaymentRequired");
+    e = await enc();
+    await (await game.connect(carol).seal(0, e.handles[0], e.inputProof, { value: price })).wait();
+    expect(await ethers.provider.getBalance(addr)).to.be.gte(price);
+    await expect(game.connect(carol).withdraw()).to.be.revertedWithCustomError(game, "NotOwner");
+    await expect(game.connect(carol).setRunPrice(0)).to.be.revertedWithCustomError(game, "NotOwner");
+    await (await game.withdraw()).wait();
+    expect(await ethers.provider.getBalance(addr)).to.eq(0n);
+    await (await game.setRunPrice(0)).wait();
+    await (await game.connect(carol).forfeit(await game.activeRun(carol.address))).wait();
+    e = await enc();
+    await (await game.connect(carol).seal(0, e.handles[0], e.inputProof)).wait(); // price 0: free again
+    await (await game.connect(carol).forfeit(await game.activeRun(carol.address))).wait();
+    await (await game.setRunPrice(price)).wait();
+  });
+
+  it("a lost run settles as staked with nothing banked and no XP, and a broke player is refilled the next day", async function () {
+    const [, , , , , dave] = await ethers.getSigners();
+    // lose 500 twice: the balance is 0
+    for (let i = 0; i < 2; i++) {
+      const runId = await seal(dave, 500);
+      await (await game.connect(dave).forfeit(runId)).wait();
+      await publish(runId);
+    }
+    let p = await game.profileOf(dave.address);
+    expect(p.staked).to.eq(1000n);
+    expect(p.banked).to.eq(0n);
+    expect(p.xp).to.eq(0n);
+    expect(await balance(dave)).to.eq(0n);
+    // same day: nothing left to stake, so the run is worth nothing
+    const empty = await seal(dave, 100);
+    await (await game.connect(dave).forfeit(empty)).wait();
+    await publish(empty);
+    expect((await game.getRun(empty)).stakeClear).to.eq(0n);
+    // next day: back to the floor
+    await ethers.provider.send("evm_increaseTime", [86400]);
+    const next = await seal(dave, 100);
+    expect(await balance(dave)).to.eq(0n); // 100 refilled, 100 staked
+    await (await game.connect(dave).forfeit(next)).wait();
+    await publish(next);
+    p = await game.profileOf(dave.address);
+    expect(p.staked).to.eq(1100n);
+  });
 });

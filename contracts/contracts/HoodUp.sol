@@ -29,6 +29,8 @@ contract HoodUp is ZamaEthereumConfig {
     uint8 public constant MODES = 3;
     uint64 public constant FAUCET_AMOUNT = 1000; // free mosquitos per player, once. In-game points, no monetary value.
     uint64 public constant MIN_STAKE = 10;
+    uint64 public constant DAILY_FLOOR = 100; // a player who starts a day with less is brought back up to this
+    uint32 public constant FREE_RUNS = 1; // runs a player gets before a run costs `runPrice`
     uint64 public constant MAX_STAKE = 500;
     /// @notice A hop left without its result for this long can be forfeited by anyone, so no run stays stuck.
     uint256 public constant PENDING_TIMEOUT = 10 minutes;
@@ -78,6 +80,7 @@ contract HoodUp is ZamaEthereumConfig {
         euint8 pending; // encrypted result of the hop in flight: bit 0 = Watcher, bits 1 to 3 = count
         bool marshPublished;
         uint128 marshClear; // the decrypted mask, once proven onchain
+        uint64 stakeClear; // the stake, once proven onchain. Hidden while the run is being played.
     }
 
     /// @notice The public face of a player: what the Season 1 ladder shows. Mosquito scores are not here, they stay
@@ -94,6 +97,8 @@ contract HoodUp is ZamaEthereumConfig {
         uint32 day; // the day `usedToday` and `shared` refer to
         uint8 usedToday;
         bool shared;
+        uint64 staked; // public once a finished run is settled: mosquitos staked
+        uint64 banked; // public once a finished run is settled: mosquitos paid out
     }
 
     struct Geometry {
@@ -106,6 +111,8 @@ contract HoodUp is ZamaEthereumConfig {
     address public immutable owner;
     uint256 public runCount;
     bool public seasonClosed;
+    /// @notice Price of a run in the chain's own coin (test ETH on Sepolia), once the free runs are used.
+    uint256 public runPrice = 0.001 ether;
 
     mapping(uint8 => Geometry) public geometry;
     mapping(uint256 => Run) private _runs;
@@ -125,6 +132,8 @@ contract HoodUp is ZamaEthereumConfig {
     event Hopped(uint256 indexed runId, uint8 pad, bytes32 handle);
     event Resolved(uint256 indexed runId, uint8 pad, bool watcher, uint8 count, bool shieldUsed);
     event Ended(uint256 indexed runId, Status status, bytes32 marshHandle);
+    event Settled(uint256 indexed runId, address indexed player, uint64 stake, uint64 payout);
+    event RunPriceSet(uint256 price);
     event MarshPublished(uint256 indexed runId, uint128 marsh);
     event SeasonClosed(uint256 players);
     event Forfeited(uint256 indexed runId, address indexed by);
@@ -148,6 +157,8 @@ contract HoodUp is ZamaEthereumConfig {
     error NoContracts();
     error TooEarly();
     error SeasonStillOpen();
+    error PaymentRequired();
+    error TransferFailed();
 
     constructor() {
         owner = msg.sender;
@@ -232,6 +243,8 @@ contract HoodUp is ZamaEthereumConfig {
         uint32 runs;
         uint32 arrivals;
         uint32 xp;
+        uint64 staked;
+        uint64 banked;
     }
 
     /// @notice A page of the public ladder, in order of arrival. Sort it by xp off chain.
@@ -243,7 +256,7 @@ contract HoodUp is ZamaEthereumConfig {
         for (uint256 i = 0; i < count; i++) {
             address a = players[from + i];
             Profile storage p = _profiles[a];
-            page[i] = Entry(a, p.name, p.handle, p.runs, p.arrivals, p.xp);
+            page[i] = Entry(a, p.name, p.handle, p.runs, p.arrivals, p.xp, p.staked, p.banked);
         }
     }
 
@@ -295,7 +308,11 @@ contract HoodUp is ZamaEthereumConfig {
     /// @notice Pick a marsh, seal a stake and draw the Watchers. They are fixed here, before the first hop.
     /// @param m the marsh: 0 Tadpole, 1 Hood, 2 Cypherpunk.
     /// @param encStake encrypted stake in mosquitos. Clamped to MIN_STAKE, MAX_STAKE and the balance.
-    function seal(uint8 m, externalEuint64 encStake, bytes calldata inputProof) external returns (uint256 runId) {
+    function seal(
+        uint8 m,
+        externalEuint64 encStake,
+        bytes calldata inputProof
+    ) external payable returns (uint256 runId) {
         if (seasonClosed) revert SeasonIsClosed();
         // A contract could preview the public layout and revert until it likes it. Plain accounts cannot.
         if (msg.sender != tx.origin) revert NoContracts();
@@ -304,11 +321,16 @@ contract HoodUp is ZamaEthereumConfig {
         Profile storage p = _profiles[player];
         if (bytes(p.name).length == 0) revert NoProfile();
         if (activeRun[player] != 0) revert RunInProgress();
+        // The first run is free. After that each run is paid for, and the payment stays in the game.
+        if (p.runs >= FREE_RUNS && msg.value < runPrice) revert PaymentRequired();
+        bool newDay = p.day != uint32(block.timestamp / 1 days);
         _rollDay(p);
         if (p.usedToday < DAILY_GAMES + (p.shared ? SHARE_BONUS : 0)) p.usedToday += 1;
         else if (p.bonusGames > 0) p.bonusGames -= 1;
         else revert DailyLimit();
         if (!claimed[player]) _firstClaim(player);
+        // Nobody is locked out for the season: the first run of a day starts with at least DAILY_FLOOR mosquitos.
+        else if (newDay) _setBalance(player, FHE.max(_balance[player], DAILY_FLOOR));
 
         euint64 stake = FHE.fromExternal(encStake, inputProof);
         stake = FHE.min(FHE.max(stake, MIN_STAKE), MAX_STAKE);
@@ -454,13 +476,30 @@ contract HoodUp is ZamaEthereumConfig {
         if (uint8(r.status) < uint8(Status.Busted)) revert WrongStatus();
         if (r.marshPublished) revert AlreadyPublished();
 
-        bytes32[] memory handles = new bytes32[](1);
+        bytes32[] memory handles = new bytes32[](2);
         handles[0] = FHE.toBytes32(r.marsh);
+        handles[1] = FHE.toBytes32(r.stake);
         FHE.checkSignatures(handles, cleartexts, decryptionProof);
 
-        r.marshClear = abi.decode(cleartexts, (uint128));
+        (uint128 marshClear, uint64 stake) = abi.decode(cleartexts, (uint128, uint64));
+        r.marshClear = marshClear;
+        r.stakeClear = stake;
         r.marshPublished = true;
-        emit MarshPublished(runId, r.marshClear);
+        emit MarshPublished(runId, marshClear);
+
+        // Settle the public ladder with the proven stake: what was staked, what was paid, and Pond XP, which a
+        // run with nothing at stake does not earn.
+        uint64 payout = 0;
+        if (r.status == Status.Banked) payout = (stake * bankMultiplier(r.mode, r.risked)) / 100;
+        if (r.status == Status.Arrived) payout = (stake * goalMultiplier(r.mode, r.shards)) / 100;
+        Profile storage p = _profiles[r.player];
+        p.staked += stake;
+        p.banked += payout;
+        if (stake > 0 && r.status != Status.Busted) {
+            p.xp += uint32(r.risked) * (r.mode + 1);
+            if (r.status == Status.Arrived) p.xp += r.mode == 0 ? 10 : r.mode == 1 ? 30 : 60;
+        }
+        emit Settled(runId, r.player, stake, payout);
     }
 
     /// @notice Recompute the whole run from the revealed marsh. True when the safe pads were respected, every opened
@@ -485,6 +524,19 @@ contract HoodUp is ZamaEthereumConfig {
     // ---------------------------------------------------------------- season
 
     /// @notice Close Season 1: no new runs. Scores are then opened in pages with `revealScores`.
+    function setRunPrice(uint256 price) external {
+        if (msg.sender != owner) revert NotOwner();
+        runPrice = price;
+        emit RunPriceSet(price);
+    }
+
+    /// @notice Sends what players paid for their runs to the owner, the wallet that pays the gas of newcomers.
+    function withdraw() external {
+        if (msg.sender != owner) revert NotOwner();
+        (bool ok, ) = owner.call{value: address(this).balance}("");
+        if (!ok) revert TransferFailed();
+    }
+
     function closeSeason() external {
         if (msg.sender != owner) revert NotOwner();
         seasonClosed = true;
@@ -529,6 +581,7 @@ contract HoodUp is ZamaEthereumConfig {
         bytes32 pendingHandle;
         bool marshPublished;
         uint128 marshClear;
+        uint64 stakeClear;
     }
 
     function getRun(uint256 runId) external view returns (RunView memory v) {
@@ -553,6 +606,7 @@ contract HoodUp is ZamaEthereumConfig {
         v.pendingHandle = FHE.toBytes32(r.pending);
         v.marshPublished = r.marshPublished;
         v.marshClear = r.marshClear;
+        v.stakeClear = r.stakeClear;
     }
 
     /// @notice The number shown on an opened pad.
@@ -655,14 +709,12 @@ contract HoodUp is ZamaEthereumConfig {
         r.status = status;
         activeRun[r.player] = 0;
 
-        // Public ladder: risk taken and marshes crossed, counted only when the player walked away with it.
-        // The mosquito score stays encrypted.
+        // Runs and crossings are public at once. Mosquitos and Pond XP are settled in `publishMarsh`, when the
+        // stake of this finished run is opened with its proof.
         Profile storage p = _profiles[r.player];
         p.runs += 1;
-        if (status != Status.Busted) p.xp += uint32(r.risked) * (r.mode + 1);
         if (status == Status.Arrived) {
             p.arrivals += 1;
-            p.xp += r.mode == 0 ? 10 : r.mode == 1 ? 30 : 60;
             // The friend who invited this player is rewarded once, when the player first reaches FROG Mark 1.
             if (p.arrivals == 1 && p.referrer != address(0)) {
                 Profile storage ref = _profiles[p.referrer];
@@ -674,6 +726,7 @@ contract HoodUp is ZamaEthereumConfig {
             }
         }
         FHE.makePubliclyDecryptable(r.marsh);
+        FHE.makePubliclyDecryptable(r.stake); // the stake was secret while the run was played; the result is public
         emit Ended(runId, status, FHE.toBytes32(r.marsh));
     }
 
