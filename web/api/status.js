@@ -1,13 +1,14 @@
 // Public health check: which contract the site uses and whether the faucet wallet can still pay for players.
 // Addresses and a balance only. Nothing here is secret.
 const { ethers } = require('ethers');
-const saved = require('../deployed.json');
+const { address } = require('../lib/chain');
+const { BUILD } = require('../lib/deploy');
 const { houseKey } = require('../lib/house');
 const RPC = process.env.SEPOLIA_RPC || 'https://ethereum-sepolia-rpc.publicnode.com';
 
 module.exports = async (req, res) => {
   res.setHeader('cache-control', 'public, max-age=30');
-  const out = { contract: process.env.HOODUP_ADDRESS || saved.address || null, deployedAt: saved.at || null, faucet: null, faucetEth: null, faucetLow: null, players: null, runs: null, ok: false };
+  const out = { contract: (await address().catch(() => null)) || null, build: BUILD, faucet: null, faucetEth: null, faucetLow: null, players: null, runs: null, ok: false };
   try {
     const fr = new ethers.FetchRequest(RPC); fr.timeout = 8000; fr.setThrottleParams({ maxAttempts: 2 });
     const provider = new ethers.JsonRpcProvider(fr, 11155111, { staticNetwork: true });

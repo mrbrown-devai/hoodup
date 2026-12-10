@@ -53,12 +53,12 @@ module.exports = async (req, res) => {
 
     let chain = null;
     if (a.frog) try {
-      const g = game(), [p, left] = await Promise.all([g.profileOf(a.frog), g.gamesLeft(a.frog)]);
-      chain = { name: p.name, handle: p.handle, runs: Number(p.runs), arrivals: Number(p.arrivals), xp: Number(p.xp), left: Number(left), bonusGames: Number(p.bonusGames), referrals: Number(p.referrals), active: false, history: null };
-      const active = await g.activeRun(a.frog); chain.active = active > 0n;
+      const g = await game(), [p, left] = await Promise.all([g.profileOf(a.frog), g.gamesLeft(a.frog)]);
+      chain = { name: p.name, handle: p.handle, runs: Number(p.runs), arrivals: Number(p.arrivals), xp: Number(p.xp), staked: Number(p.staked), banked: Number(p.banked), left: Number(left), bonusGames: Number(p.bonusGames), referrals: Number(p.referrals), active: false, history: null };
+      const active = await g.activeRun(a.frog); chain.active = active > 0n; chain.price = ethers.formatEther(await g.runPrice());
       try { chain.history = await history(a.frog, chain.runs + (chain.active ? 1 : 0)); } catch (e) { console.error('history failed:', e && (e.code || e.shortMessage || 'error')); }
     } catch (e) { chain = null; }
-    res.status(200).json({ ok: true, email, test: me.test, frog: a.frog || null, chain,
+    res.status(200).json({ ok: true, email, test: me.test, admin: !me.test && !!process.env.ADMIN_EMAIL && email === process.env.ADMIN_EMAIL.trim().toLowerCase(), frog: a.frog || null, chain,
       profile: { x: a.x || '', telegram: a.telegram || '', evmWallet: a.evmWallet || '', solWallet: a.solWallet || '', note: a.note || '', contactOk: !!a.contactOk } });
   } catch (e) {
     console.error('profile failed:', e && (e.code || e.name || 'error'));

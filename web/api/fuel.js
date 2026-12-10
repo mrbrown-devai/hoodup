@@ -12,7 +12,7 @@ const { houseKey } = require('../lib/house');
 // SEPOLIA_RPC stays on the server (it may carry a provider key). The page gets PUBLIC_RPC from /api/config instead.
 const RPC = process.env.SEPOLIA_RPC || 'https://ethereum-sepolia-rpc.publicnode.com';
 const CHAIN = Number(process.env.CHAIN_ID || 11155111);
-const ADDRESS = process.env.HOODUP_ADDRESS || require('../deployed.json').address || '';
+const { address: contractAddress, ABI: GAME_ABI } = require('../lib/chain');
 const DRIP = ethers.parseEther(process.env.FUEL_DRIP || '0.0003');      // a new key is topped up to at least this much
 const FREE_RUNS = Number.isFinite(Number(process.env.FUEL_FREE_RUNS)) && process.env.FUEL_FREE_RUNS ? Number(process.env.FUEL_FREE_RUNS) : 1;   // finished runs the house pays for
 const FLOOR = ethers.parseEther(process.env.FUEL_FLOOR || '0.03');      // the house keeps at least this much
@@ -51,6 +51,7 @@ module.exports = async (req, res) => {
   if (site && site !== 'same-origin') return fail(res, 403, 'Not allowed from another site.');
   if (!/^application\/json/i.test(String(req.headers['content-type'] || ''))) return fail(res, 415, 'JSON only.');
   const KEY = await houseKey().catch(() => null);
+  const ADDRESS = await contractAddress().catch(() => '');
   if (!KEY || !ethers.isAddress(ADDRESS)) return fail(res, 503, 'The game wallet is not configured on this host.');
   const body = req.body && typeof req.body === 'object' ? req.body : {};
   const address = typeof body.address === 'string' && ethers.isAddress(body.address) ? ethers.getAddress(body.address) : null;
@@ -79,7 +80,7 @@ module.exports = async (req, res) => {
     }
     catch (e) { return fail(res, 503, 'The game wallet is not configured on this host.'); }
     const provider = house.provider;
-    const game = new ethers.Contract(ADDRESS, ABI, provider);
+    const game = new ethers.Contract(ADDRESS, GAME_ABI, provider);
     if (address === ethers.ZeroAddress) return fail(res, 400, 'Bad address.');
     const [balance, nonce, fee, code] = await Promise.all([provider.getBalance(address), provider.getTransactionCount(address), provider.getFeeData(), provider.getCode(address)]);
     if (code !== '0x') return fail(res, 400, 'Only player keys can be fuelled.');

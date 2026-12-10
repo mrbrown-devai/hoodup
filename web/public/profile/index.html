@@ -33,7 +33,7 @@
 <div><b id="t-xp">0</b><span>Pond XP</span></div>
 <div><b id="t-runs">0</b><span>Runs played</span></div>
 <div><b id="t-cross">0</b><span>Marshes crossed</span></div>
-<div><b id="t-rate">-</b><span>Runs that paid</span></div>
+<div><b id="t-net">-</b><span>Mosquitos won</span></div>
 <div><b id="t-best">-</b><span>Best payout</span></div>
 </section>
 
@@ -48,7 +48,7 @@
 
 <section class="box"><div class="row"><h3>Run history</h3><span class="muted" id="h-count"></span></div>
 <div class="scroll"><table><thead><tr><th>Run</th><th>Marsh</th><th>Result</th><th class="n">Pads</th><th class="n">Payout</th><th class="n x-s">Stake</th><th class="n">Mosquitos</th></tr></thead><tbody id="h-rows"><tr><td colspan="7" class="muted">Loading your runs from the contract…</td></tr></tbody></table></div>
-<p class="muted small">Results and payout multipliers are public onchain. Your stake is encrypted, so stakes and mosquito amounts only show for runs played in this browser.</p></section>
+<p class="muted small">Everything here is read from the contract. A stake is encrypted while its run is played, then opened and proven when the run ends.</p></section>
 </div>
 
 <div>
@@ -56,12 +56,12 @@
 <ul class="checks" id="checks"></ul><a class="btn small ghost" href="/prizes">How prizes work</a></section>
 
 <section class="box"><h3>Gas tank</h3>
-<ul class="facts"><li><span>Your frog holds</span><b id="g-bal">-</b></li><li><span>One game costs about</span><b id="g-cost">-</b></li><li><span>Games you can play now</span><b id="g-games">-</b></li></ul>
+<ul class="facts"><li><span>Your frog holds</span><b id="g-bal">-</b></li><li><span>One game costs</span><b id="g-cost">-</b></li><li><span>Games you can play now</span><b id="g-games">-</b></li></ul>
 <div class="invite"><input id="g-addr" readonly aria-label="Your frog address"><button class="btn small ghost" id="b-addr" type="button">Copy address</button></div>
-<p class="muted small" id="g-tip">Your first game is on the house. After that your frog pays its own gas: send Sepolia test ETH to this address from any wallet.</p></section>
+<p class="muted small" id="g-tip">Your first game is on the house. After that each game is paid by your frog: send Sepolia test ETH to this address from any wallet. <a href="https://faucet.quicknode.com/ethereum/sepolia" target="_blank" rel="noopener">Get some from the QuickNode faucet</a>.</p></section>
 
 <section class="box"><h3>Mosquitos</h3>
-<ul class="facts"><li><span>Balance</span><b>Encrypted onchain</b></li><li><span>Won or lost in this browser</span><b id="m-net">-</b></li></ul>
+<ul class="facts"><li><span>Balance</span><b>Encrypted onchain</b></li><li><span>Won or lost this season</span><b id="m-net">-</b></li></ul>
 <p class="muted small">Only your frog key can open your balance. You see it in the game, top of the screen. Mosquitos are free points with no monetary value.</p></section>
 </div>
 </div>
@@ -76,6 +76,10 @@
 <label class="check full"><input type="checkbox" name="contactOk"><span>The ZFROG team may contact me about Hood Up and Season 1 prizes.</span></label>
 <div class="full cta" style="align-items:center"><button class="btn" id="save" type="submit">Save</button><span class="msg" id="msg" role="status"></span></div>
 </form></section>
+
+<section class="box warn" id="adm" style="display:none"><h3>Game admin</h3>
+<ul class="facts"><li><span>Contract</span><b id="a-contract">-</b></li><li><span>Game wallet</span><b id="a-wallet">-</b></li><li><span>Paid by players, waiting in the contract</span><b id="a-held">-</b></li><li><span>Price of a run</span><b id="a-price">-</b></li><li><span>Players and runs</span><b id="a-count">-</b></li></ul>
+<div class="cta" style="align-items:center"><button class="btn small" id="a-collect" type="button">Collect payments into the game wallet</button><input id="a-newprice" placeholder="0.001" style="width:110px;margin:0" aria-label="New price in ETH"><button class="btn small ghost" id="a-setprice" type="button">Set price</button><span class="msg" id="a-msg" role="status"></span></div></section>
 
 <section class="box"><h3>Account</h3>
 <ul class="facts"><li><span>Signed in as</span><b id="email"></b></li><li><span>Your frog</span><b><a id="addr" target="_blank" rel="noopener">-</a></b></li><li><span>Frog key</span><b id="keynote">Kept encrypted with your account, and in this browser</b></li></ul>
@@ -103,7 +107,7 @@
     $('h-count').textContent=runs.length+(runs.length===1?' run':' runs');
     var net=0, known=0, paid=0, done=0, best=0;
     runs.forEach(function(r){
-      var tr=el('tr'), st=stakeOf(r.id), over=r.status!=='active';
+      var tr=el('tr'), st=r.stake!=null?r.stake:stakeOf(r.id), over=r.status!=='active';
       var a=el('td','mono','#'+r.id); tr.appendChild(a);
       var m=el('td'); m.textContent=r.marsh; var when=el('span','when',r.at?new Date(r.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):''); m.appendChild(when); tr.appendChild(m);
       var res=el('td'); res.appendChild(el('span','badge '+r.status,LABEL[r.status]||r.status)); tr.appendChild(res);
@@ -115,9 +119,8 @@
       if(over){ done++; if(r.mult>0) paid++; if(r.mult>best) best=r.mult }
       t.appendChild(tr);
     });
-    $('t-rate').textContent=done?Math.round(100*paid/done)+'%':'-';
     $('t-best').textContent=best?'x'+(best/100).toFixed(2).replace(/0$/,''):'-';
-    var mn=$('m-net'); mn.textContent=known?(net>=0?'+':'')+num(net)+' over '+known+(known===1?' run':' runs'):'No run in this browser yet'; mn.className=known?(net>=0?'up':'down'):'';
+    var tot=c.banked-c.staked, mn=$('m-net'); mn.textContent=(tot>0?'+':'')+num(tot); mn.className=tot>0?'up':tot<0?'down':''; $('t-net').textContent=(tot>0?'+':'')+num(tot);
   }
   function checklist(d){
     var c=d.chain, p=d.profile, items=[
@@ -147,9 +150,13 @@
     if(!form.x.value&&c&&c.handle) form.x.value=c.handle;
     if(d.test) $('keynote').textContent='In this browser only (test account)';
     history(c); checklist(d);
+    if(d.admin){ show('adm',true); var A=function(body){ return fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)}).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.error||'Failed'); return j }) }) };
+      var load=function(){ A({action:'status'}).then(function(s){ $('a-contract').textContent=short(s.contract); $('a-wallet').textContent=short(s.wallet)+' ('+Number(s.walletEth).toFixed(4)+' ETH)'; $('a-held').textContent=s.held+' ETH'; $('a-price').textContent=s.runPrice+' ETH'; $('a-count').textContent=s.players+' / '+s.runs }).catch(function(e){ say($('a-msg'),e.message,'bad') }) }; load();
+      $('a-collect').onclick=function(){ say($('a-msg'),'Sending…'); A({action:'collect'}).then(function(){ say($('a-msg'),'Sent. Updating in 20 seconds.','ok'); setTimeout(load,20000) }).catch(function(e){ say($('a-msg'),e.message,'bad') }) };
+      $('a-setprice').onclick=function(){ say($('a-msg'),'Sending…'); A({action:'price',price:$('a-newprice').value.trim()}).then(function(){ say($('a-msg'),'Sent. Updating in 20 seconds.','ok'); setTimeout(load,20000) }).catch(function(e){ say($('a-msg'),e.message,'bad') }) }; }
     if(d.frog){ $('g-addr').value=d.frog; var eth=function(n){return n===0?'0':n<0.000001?'< 0.000001':String(Number(n.toFixed(6)))};
-      HU.tank(d.frog).then(function(k){ $('g-bal').textContent=eth(k.balance)+' ETH'; $('g-cost').textContent=eth(k.perGame)+' ETH'; $('g-games').textContent=k.games>999?'999+':k.games;
-        if(k.games===0&&c&&c.runs>0) $('g-tip').textContent='Your tank is empty. Send about '+eth(k.suggest)+' Sepolia ETH to this address from any wallet. It is test money with no value.'; }).catch(function(){ $('g-bal').textContent='Not readable right now' }); }
+      HU.tank(d.frog, c&&c.price).then(function(k){ $('g-bal').textContent=eth(k.balance)+' ETH'; $('g-cost').textContent=eth(k.perGame)+' ETH'; $('g-games').textContent=k.games>999?'999+':k.games;
+        if(k.games===0&&c&&c.runs>0) $('g-tip').firstChild.textContent='Your tank is empty. Send about '+eth(k.suggest)+' Sepolia ETH (ten games) to this address from any wallet. It is test money with no value. '; }).catch(function(){ $('g-bal').textContent='Not readable right now' }); }
     if(d.frog) fetch('/api/ladder').then(function(r){return r.json()}).then(function(l){ var i=(l.rows||[]).findIndex(function(r){return r.player.toLowerCase()===d.frog.toLowerCase()}); $('t-rank').textContent=i>=0?'#'+(i+1):'Unranked' }).catch(function(){});
   }
   // After sign-in: make sure the account and this browser hold the same frog.

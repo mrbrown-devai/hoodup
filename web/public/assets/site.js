@@ -33,7 +33,7 @@
       var cell = function (cls, txt) { var td = document.createElement('td'); if (cls) td.className = cls; td.textContent = txt; tr.appendChild(td); return td; };
       cell('n', String(i + 1)); var nm = cell('', r.name || (r.player.slice(0, 6) + '…' + r.player.slice(-4)));
       if (r.handle) { var a = document.createElement('a'); a.className = 'handle'; a.href = 'https://x.com/' + encodeURIComponent(r.handle); a.target = '_blank'; a.rel = 'noopener'; a.textContent = '@' + r.handle; a.title = 'X handle as typed by the player, not verified'; nm.appendChild(a); }
-      cell('n', String(r.arrivals)); cell('n hide-s', String(r.runs)); cell('n xp', r.xp.toLocaleString('en-US'));
+      cell('n', String(r.arrivals)); cell('n hide-s', String(r.runs)); cell('n xp', (r.net > 0 ? '+' : '') + r.net.toLocaleString('en-US'));
       tbody.appendChild(tr);
     });
   };
