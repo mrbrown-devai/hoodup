@@ -227,7 +227,7 @@ describe("HoodUp", function () {
       const bankedBefore = (await game.profileOf(alice.address)).banked;
       await publish(runId);
       const after = await game.profileOf(alice.address);
-      expect(after.xp).to.eq(xpBefore + 1n);
+      expect(after.xp).to.eq(xpBefore + 5n);
       expect(after.staked).to.eq(stakedBefore + 100n);
       expect(after.banked).to.eq(bankedBefore + 110n);
       expect((await game.getRun(runId)).stakeClear).to.eq(100n);

@@ -520,8 +520,9 @@ contract HoodUp is ZamaEthereumConfig {
         p.staked += stake;
         p.banked += payout;
         if (stake > 0 && r.status != Status.Busted) {
-            p.xp += uint32(r.risked) * (r.mode + 1);
-            if (r.status == Status.Arrived) p.xp += r.mode == 0 ? 10 : r.mode == 1 ? 30 : 60;
+            // 5 to 10 points for each pad that could have held a Watcher, by marsh, plus a bonus for crossing.
+            p.xp += uint32(r.risked) * (r.mode == 0 ? 5 : r.mode == 1 ? 7 : 10);
+            if (r.status == Status.Arrived) p.xp += r.mode == 0 ? 50 : r.mode == 1 ? 150 : 300;
         }
         emit Settled(runId, r.player, stake, payout);
     }
