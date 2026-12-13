@@ -751,12 +751,10 @@ if (__DEV__) window.HOODUP = API;            // debug handle: never in a product
 if (!FILM) { let last = performance.now(); (function loop(now) { const dt = Math.max(0, Math.min(.05, (now - last) / 1000)); last = now; step(dt); render(); requestAnimationFrame(loop); })(last); }
 Chain.init().then(ok => {
   LIVE = ok && !FILM && !/[?&]practice=1/.test(location.search);
-  if (LIVE && (G.phase === 'title' || G.phase === 'stake')) { newRun(G.diff); drawMap(); if (G.phase === 'stake') chainConnect().then(() => ui()).catch(() => { }); }
+  // Arriving from the profile page to choose a name: skip the title screen and open the name form straight away.
+  const naming = LIVE && G.phase === 'title' && new URLSearchParams(location.search).get('name') === '1';
+  if (naming) { show('#title', false); G.phase = 'stake'; G.camMode = 'intro'; G.introT = 0; }
+  if (LIVE && (G.phase === 'title' || G.phase === 'stake')) { newRun(G.diff); drawMap(); if (G.phase === 'stake') chainConnect().then(resumed => { ui(); if (naming && !resumed && CH.profile && !CH.profile.name) openSignup(); }).catch(() => { }); }
   ui();
 });
 window.READY = true;
-// Arriving from the profile page to choose a name: skip the title screen and open the name form straight away.
-if (new URLSearchParams(location.search).get('name') === '1' && ON()) {
-  show('#title', false); G.phase = 'stake'; G.camMode = 'intro'; G.introT = 0; ui();
-  chainConnect().then(resumed => { ui(); if (!resumed && CH.profile && !CH.profile.name) openSignup(); }).catch(() => { });
-}
