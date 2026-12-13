@@ -15,13 +15,13 @@
 <li>You need an account (Google or email) with your X handle on it, and you prove the handle is yours when you claim.</li>
 <li>One prize per person. Farmed or duplicate accounts are removed, and the ZFROG team has the final say.</li>
 <li>Add an ETH or SOL wallet to your profile so a prize can reach you.</li></ul></div></div>
-<p class="muted" style="margin-top:26px">Mosquitos are free in-game points with no monetary value. Nothing can be bought in Hood Up. Prizes are a gift from the ZFROG community to its best players.</p>
+<p class="muted" style="margin-top:26px">Mosquitos are in-game points with no monetary value. The first run is free and later runs are paid in Sepolia test ETH, which has no value either. Prizes are a gift from the ZFROG community to its best players, sent to the wallet on the winner's profile after the season closes.</p>
 <div class="cta" style="margin-top:22px"><a class="btn" href="/play">Play</a><a class="btn ghost" href="/profile" data-auth-cta>Sign in to compete for prizes</a></div></div></main>
 <script src="/assets/site.js"></script><script>
 fetch('/assets/season.json').then(function(r){return r.json()}).then(function(s){
   var pool=document.getElementById('pool');
   if(!s.prizes||!s.prizes.length){var b=document.createElement('div');b.className='box';var h=document.createElement('h3');h.textContent='To be announced';var p=document.createElement('p');p.className='muted';p.style.margin='0';p.textContent='The Season 1 prize pool will be published here before the season closes.';b.appendChild(h);b.appendChild(p);pool.appendChild(b);document.getElementById('p-lead').textContent='The top frogs of the season will share a prize pool.';}
-  else s.prizes.forEach(function(x){var d=document.createElement('div');d.className='prize';var r=document.createElement('b');r.textContent=x.rank;var w=document.createElement('span');w.textContent=x.reward;d.appendChild(r);d.appendChild(w);pool.appendChild(d)});
+  else { if(s.pool) document.getElementById('p-lead').textContent='The top 3 frogs of the season share '+s.pool+'.'; s.prizes.forEach(function(x){var d=document.createElement('div');d.className='prize';var r=document.createElement('b');r.textContent=x.rank;var w=document.createElement('span');w.textContent=x.reward;d.appendChild(r);d.appendChild(w);pool.appendChild(d)}); }
   if(s.ends){var e=document.createElement('p');e.className='muted';e.style.marginTop='18px';e.textContent=s.season+' closes on '+s.ends+'.';pool.appendChild(e)}
 }).catch(function(){});
 </script></body></html>

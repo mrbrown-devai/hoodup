@@ -1,5 +1,19 @@
 {
   "season": "Season 1",
   "ends": null,
-  "prizes": []
+  "pool": "1,000,000 $ZFROG and 1,000 $ZAMA",
+  "prizes": [
+    {
+      "rank": "1st",
+      "reward": "500,000 $ZFROG + 500 $ZAMA"
+    },
+    {
+      "rank": "2nd",
+      "reward": "300,000 $ZFROG + 300 $ZAMA"
+    },
+    {
+      "rank": "3rd",
+      "reward": "200,000 $ZFROG + 200 $ZAMA"
+    }
+  ]
 }
