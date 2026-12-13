@@ -17,7 +17,7 @@
     }).catch(function () { });
 
   var f = document.createElement('footer');
-  f.innerHTML = '<div class="wrap"><p>Hood Up is a ZFROG Gaming project, built on the Zama Protocol and live on Sepolia testnet. Independent community project, not affiliated with Zama.</p><p>Mosquitos are free in-game points with no monetary value. <span id="f-contract"></span> <a href="/api/status">Status</a></p></div>';
+  f.innerHTML = '<div class="wrap"><p>Hood Up is a ZFROG Gaming project, built on the Zama Protocol and live on Sepolia testnet. Independent community project, not affiliated with Zama.</p><p>Mosquitos are free in-game points with no monetary value. <span id="f-contract"></span> <a href="/privacy">Privacy and rules</a> · <a href="/api/status">Status</a></p></div>';
   document.body.appendChild(f);
   fetch('/api/config').then(function (r) { return r.json(); }).then(function (c) {
     if (!/^0x[0-9a-fA-F]{40}$/.test(c.address || '')) return;

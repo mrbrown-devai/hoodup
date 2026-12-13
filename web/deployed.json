@@ -1,6 +1,5 @@
 {
-  "network": "sepolia",
-  "address": "0x71b331182E77F46fD1a357A06D8dA7Aa507A23E2",
-  "deployer": "0xE18f86739F6F13A7a6797Bc4F6D38aA160411285",
-  "at": "2026-12-02T21:55:00.000Z"
+  "address": "0x0DD95bec9244e2516889D1CEB337F54DceeeFc29",
+  "at": "2026-12-13T08:59:00.000Z",
+  "note": "Fallback only. The live address is the one the site deployed itself: see /api/status."
 }

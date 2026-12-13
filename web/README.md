@@ -1,50 +1,33 @@
-# Hood Up web
+# The site
 
-- `public/index.html`: the game, one self-contained file (production build: no test code, no URL overrides).
-- `public/sdk/`: Zama's relayer SDK 0.4.1 and its WASM, served from our own origin instead of a CDN.
-- `api/config.js`: tells the page the contract address (from `deployed.json`, written by the contract deploy).
-- `api/status.js`: public health check: contract, faucet balance, players, runs.
-- `api/fuel.js`: lets the game's own wallet send a little Sepolia ETH to a player's browser key.
+Static pages in `public/`, the built game in `public/play/`, and serverless functions in `api/`.
 
-That is what lets people play with no wallet: the browser creates a player key, the game wallet pays the gas, and every encryption, transaction and decryption happens without a popup.
+| Endpoint | What it does |
+|---|---|
+| `/api/config` | The contract address the pages should use |
+| `/api/status` | Contract, game wallet and its balance, players and runs |
+| `/api/fuel` | Sends gas to a new player key |
+| `/api/ladder` | The public ladder, read from the contract |
+| `/api/auth` | Sign in with Google or an email code |
+| `/api/profile` | A signed-in player's stats, run history and contact details |
+| `/api/admin` | Deploys the bundled contract once; owner actions for the admin |
 
-## Local test
+## Environment variables
 
-```bash
+| Name | Needed | What it is |
+|---|---|---|
+| `BLOB_READ_WRITE_TOKEN` | yes | Set by Vercel when the private Blob store is connected. Holds accounts, the game wallet key and the contract address. |
+| `GOOGLE_CLIENT_ID` | for Google sign-in | Public OAuth client ID. |
+| `ADMIN_EMAIL` | for admin actions | The Google account that may collect payments and set the price. |
+| `RESEND_API_KEY`, `MAIL_FROM` | for email sign-in | Mail sender for sign-in codes. |
+| `SESSION_SECRET` | recommended | Signs sessions and encrypts stored keys. Derived from the Blob token if unset. |
+| `SEPOLIA_RPC`, `PUBLIC_RPC` | optional | Other RPC endpoints. `PUBLIC_RPC` is sent to browsers and must be keyless. |
+| `HOODUP_ADDRESS`, `HOUSE_KEY` | optional | Override the contract address and the game wallet key. |
+| `FUEL_DRIP`, `FUEL_FREE_RUNS`, `FUEL_NEW_PER_IP` | optional | Faucet tuning. |
+
+## Local
+
+```
 npm install
-node dev.js          # contract address from deployed.json, game wallet from .faucet.json or ../contracts/.burner.json
+node dev.js        # http://localhost:5173, files under .data/ stand in for the Blob store
 ```
-
-Open http://localhost:5173. The server listens on 127.0.0.1 only.
-
-## Host (Vercel)
-
-Environment variables:
-
-| Variable | Needed | What it is |
-| --- | --- | --- |
-| `HOODUP_ADDRESS` | no | Overrides the contract address in `deployed.json`. |
-| `HOUSE_KEY` | yes | Private key of the faucet wallet. Mark it Sensitive, Production only. |
-| `SEPOLIA_RPC` | no | RPC used by the server only. May carry a provider key. |
-| `PUBLIC_RPC` | no | Keyless RPC given to browsers. Everything in `/api/config` is public. |
-| `FUEL_DRIP`, `FUEL_FLOOR`, `FUEL_NEW_PER_IP`, `FUEL_PER_HOUR`, `FUEL_ASKS_PER_IP`, `FUEL_RECENT_CAP` | no | Faucet limits. Defaults: 0.02, 0.03, 2 a day, 60, 40, 45. |
-
-`HOUSE_KEY` rules:
-
-- Use a wallet made only for this. Never the key that deployed the contract: that key owns the contract and can close the season.
-- Keep little in it (0.1 to 0.15 test ETH) and top it up by hand. The endpoint gives ETH away by design, the limits only slow abuse down.
-
-Who gets gas: a brand-new key once (2 new keys per network address per day), then registered players who still have runs left or a run in progress. Transfers are plain 21000-gas sends to key addresses only.
-
-## The faucet wallet
-
-```bash
-node faucet.js new          # once: creates .faucet.json here, prints the address only
-node faucet.js fund 0.15    # moves 0.15 test ETH from the deployer wallet to the faucet
-node faucet.js status       # both balances
-node faucet.js topup        # refill to 0.15 when under 0.05 (the scheduled job runs this)
-```
-
-`dev.js` uses `.faucet.json` when it exists. For the host, copy the `privateKey` from `.faucet.json` into `HOUSE_KEY` yourself. The file is ignored by git and by Vercel uploads.
-
-Use a dedicated subdomain. The player key lives in the browser's storage for the site's origin, so the game must not share an origin with other scripts.
