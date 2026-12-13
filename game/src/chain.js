@@ -191,8 +191,8 @@ export class RealChain extends Base {
 
   /** The public face of the player: ladder name, X handle, public stats and runs left today. */
   async profile() {
-    const [p, left] = await Promise.all([this.read.profileOf(this.account), this.read.gamesLeft(this.account)]);
-    return { name: p.name, handle: p.handle, runs: Number(p.runs), arrivals: Number(p.arrivals), xp: Number(p.xp), staked: Number(p.staked), banked: Number(p.banked), left: Number(left), shared: p.shared && Number(p.day) === Math.floor(Date.now() / 86400000) };
+    const [p, left, price] = await Promise.all([this.read.profileOf(this.account), this.read.gamesLeft(this.account), this.read.runPrice()]);
+    return { free: Number(p.bonusGames), price: ethers.formatEther(price), name: p.name, handle: p.handle, runs: Number(p.runs), arrivals: Number(p.arrivals), xp: Number(p.xp), staked: Number(p.staked), banked: Number(p.banked), left: Number(left), shared: p.shared && Number(p.day) === Math.floor(Date.now() / 86400000) };
   }
   /** Choose a ladder name. `refName` is the name of the player who shared the invite link, if any. */
   async register(name, handle, refName) {

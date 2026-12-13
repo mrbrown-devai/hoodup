@@ -600,7 +600,8 @@ function ui() {
   const sb = $('#btn-seal');
   sb.disabled = on && CH.busy;
   sb.textContent = !on ? 'Seal stake and enter' : CH.busy ? 'Working…' : 'Seal with Zama FHE and enter';
-  $('#sealnote').textContent = !on ? 'Practice marsh: nothing leaves your browser.' : 'No wallet needed. One click encrypts your stake in the browser and this marsh onchain. The game wallet pays the gas.';
+  const pr = CH.profile, cost = !pr || !pr.runs ? 'Your first run is free.' : pr.free > 0 ? 'This run is free: you have ' + pr.free + (pr.free === 1 ? ' free game.' : ' free games.') : pr.price ? 'This run costs ' + pr.price + ' Sepolia ETH, paid by your frog.' : '';
+  $('#sealnote').textContent = !on ? 'Practice marsh: nothing leaves your browser.' : cost + ' One click encrypts your stake in the browser and this marsh onchain. No wallet needed.';
   $('#runsleft').textContent = CH.profile ? CH.profile.left : '5'; $('#season').textContent = on ? (CH.profile ? fmt(CH.profile.xp) : '0') : fmt(G.season); $('#seasonlab').textContent = on ? 'Pond XP' : 'Season 1';
   const w = $('#wait'); w.classList.toggle('on', on && !!CH.stage); if (CH.stage) { $('#wait-t').textContent = CH.stage === 'fuel' ? 'The game wallet is fuelling your session' : CH.stage === 'encrypt' ? 'Encrypting your stake in your browser' : CH.stage === 'tx' ? 'Transaction on Sepolia' : 'FROG Mark 1 computed on ciphertext. Decrypting the result'; ['encrypt', 'tx', 'decrypt'].forEach(k => $('#wait-' + k).classList.toggle('on', k === CH.stage || (k === 'encrypt' && CH.stage === 'fuel'))); }
   const run = G.phase === 'run' || G.phase === 'question' || G.phase === 'over';
