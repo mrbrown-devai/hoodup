@@ -4,8 +4,8 @@ A confidential game on the Zama Protocol. You cross a marsh where the Watchers a
 
 Built for the Zama Developer Program, Mainnet Season 5, "Confidential Gaming". Runs on Ethereum Sepolia.
 
-- **Play:** https://hoodup-mrbrown-devais-projects.vercel.app
-- **Contract and health:** https://hoodup-mrbrown-devais-projects.vercel.app/api/status (the address the site uses, the game wallet and its balance)
+- **Play:** https://hoodup.zfrog.xyz
+- **Contract and health:** https://hoodup.zfrog.xyz/api/status (the address the site uses, the game wallet and its balance)
 - **Contract at the time of writing:** [`0x0DD95bec9244e2516889D1CEB337F54DceeeFc29`](https://sepolia.etherscan.io/address/0x0DD95bec9244e2516889D1CEB337F54DceeeFc29) on Sepolia
 - **Design, fairness and trust:** [docs/DESIGN.md](docs/DESIGN.md)
 - **Security notes:** [SECURITY.md](SECURITY.md)
