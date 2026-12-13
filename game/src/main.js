@@ -482,6 +482,11 @@ async function chainAction() {
 }
 // The frog's gas tank. Built here, not in the page shell, so it stays one piece.
 const fmtEth = v => { const n = Number(v); return n === 0 ? '0' : n < 0.000001 ? '< 0.000001' : n.toFixed(6).replace(/0+$/, '').replace(/\.$/, ''); };
+// What the frog holds, shown on the link that opens the top-up panel.
+function refreshTank() {
+  if (!Chain.tank) return;
+  Chain.tank().then(t => { $('#btn-topup').textContent = 'Frog wallet: ' + fmtEth(t.balance) + ' Sepolia ETH, enough for ' + (t.games > 999 ? '999+' : t.games) + (t.games === 1 ? ' paid run' : ' paid runs') + '. Top up'; }).catch(() => { });
+}
 async function openTopup() {
   let box = document.getElementById('topup');
   if (!box) {
@@ -489,7 +494,7 @@ async function openTopup() {
     box.style.cssText = 'position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:18px';
     box.innerHTML = '<div style="max-width:520px;width:100%;background:#12150f;border:1px solid rgba(255,210,8,.6);border-radius:18px;padding:26px;font:400 16px SG;color:#f2efe2">'
       + '<h3 style="font:700 26px SG;margin:0 0 8px">Top up your frog</h3>'
-      + '<p style="color:#c9c6b3;margin:0 0 16px;line-height:1.45">Your first game was on the house. From here each game is paid by your frog, in Sepolia test ETH. Send some to your frog from any wallet.</p>'
+      + '<p style="color:#c9c6b3;margin:0 0 16px;line-height:1.45">Your first run is free. After that each run is paid by your frog, in Sepolia test ETH. To pay, send Sepolia ETH to your frog address from any wallet: there is nothing to connect.</p>'
       + '<div style="font:500 13px SG;color:#96937f">Your frog address</div><div style="display:flex;gap:8px;margin:6px 0 16px"><input id="tu-addr" readonly style="flex:1;min-width:0;padding:11px 12px;background:#0c0f0b;border:1px solid #3a3e30;border-radius:10px;color:#f2efe2;font:400 13px JB"><button id="tu-copy" style="padding:0 16px;border:1px solid rgba(255,210,8,.55);border-radius:10px;color:#FFD208;font:700 14px SG">Copy</button></div>'
       + '<div id="tu-rows" style="border-top:1px solid #2a2e22"></div>'
       + '<p id="tu-tip" style="color:#c9c6b3;margin:16px 0;line-height:1.45"></p>'
@@ -508,13 +513,15 @@ async function fillTopup(closeIfOk) {
   box.querySelector('#tu-addr').value = t.address;
   const row = (k, v) => '<div style="display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid #2a2e22"><span style="color:#c9c6b3">' + k + '</span><b style="font:700 15px JB;color:#FFD208">' + v + '</b></div>';
   rows.innerHTML = row('Your balance', fmtEth(t.balance) + ' ETH') + row('One game costs', fmtEth(t.perGame) + ' ETH') + row('Games you can play now', t.games > 999 ? '999+' : String(t.games));
-  tip.textContent = t.games > 0 ? 'You are good to go. Close this and seal your stake.' : 'Send about ' + fmtEth(t.suggest) + ' Sepolia ETH (ten games) to the address above. It arrives in about 15 seconds. Sepolia ETH is test money with no value.';
+  tip.textContent = t.games > 0 ? 'Your frog pays ' + fmtEth(t.price) + ' Sepolia ETH by itself each time you seal a run after the first. To add more, send Sepolia ETH to the address above.' : 'Send about ' + fmtEth(t.suggest) + ' Sepolia ETH (ten games) to the address above. It arrives in about 15 seconds. Sepolia ETH is test money with no value.';
   if (closeIfOk && t.games > 0) { box.style.display = 'none'; toast('Frog topped up. Seal your stake to play.'); }
+  refreshTank();
 }
 // The player key is created silently. Returns true when a run left open by a reload was resumed.
 async function chainConnect() {
   await Chain.connect(); CH.connected = true; log('player key ' + Chain.short(Chain.account) + ' ready', 'y');
   CH.profile = await Chain.profile().catch(() => null);
+  refreshTank();
   const open = await Chain.resume(); if (open) { restoreRun(open); return true; }
   Chain.balance().then(v => { CH.bal = v === null ? 1000 : v; ui(); }).catch(() => { });
   return false;
@@ -644,6 +651,7 @@ document.querySelectorAll('.chip').forEach(c => c.onclick = () => { G.stake = +c
 document.querySelectorAll('.diff').forEach(c => c.onclick = () => { if (G.phase !== 'stake' || c.dataset.d === G.diff || CH.busy) return; newRun(c.dataset.d); G.camMode = 'intro'; G.introT = 1.4; sfx('tick'); save(); ui(); });
 $('#btn-seal').onclick = () => { if (G.phase !== 'stake') return; if (ON()) chainAction(); else sealStake(); };
 $('#balpill').onclick = chainBalance;
+$('#btn-topup').onclick = () => openTopup();
 $('#su-go').onclick = signupSubmit; $('#su-name').onkeydown = $('#su-handle').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') signupSubmit(); };
 $('#btn-abandon').onclick = abandonRun; $('#ld-backup').onclick = backupKey; $('#ld-restore').onclick = restoreKey; $('#su-refclear').onclick = () => { try { localStorage.removeItem('hoodup-ref'); } catch (e) { } $('#su-ref').style.display = 'none'; };
 $('#btn-ladder').onclick = openLadder; $('#ld-close').onclick = () => show('#ladder', false); $('#btn-share').onclick = shareOnX; $('#btn-invite').onclick = copyInvite; $('#ld-invite').onclick = copyInvite;
