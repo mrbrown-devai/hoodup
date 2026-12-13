@@ -111,7 +111,7 @@ export class RealChain extends Base {
   /** What the next run costs on top of gas: nothing for the first run, then the contract's price. */
   async runCost() {
     const [price, p] = await Promise.all([this.read.runPrice(), this.read.profileOf(this.account)]);
-    return p.runs >= 1n ? price : 0n;
+    return p.runs >= 1n && p.bonusGames === 0n ? price : 0n;   // a free game earned by inviting covers the price
   }
   async sessionState() {
     const [bal, f, cost] = await Promise.all([this.rpc.getBalance(this.account), this._fees(), this.runCost()]);

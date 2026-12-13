@@ -546,7 +546,7 @@ async function signupSubmit() {
   CH.busy = false; $('#su-go').disabled = false; ui();
 }
 function inviteLink() { return location.origin + location.pathname + (CH.profile && CH.profile.name ? '?ref=' + encodeURIComponent(CH.profile.name) : ''); }
-async function copyInvite() { try { await navigator.clipboard.writeText(inviteLink()); toast('Invite link copied. You bank 3 extra runs when a friend you invited first reaches FROG Mark 1.'); } catch (e) { toast(inviteLink()); } }
+async function copyInvite() { try { await navigator.clipboard.writeText(inviteLink()); toast('Invite link copied. You get 1 free game for each friend who joins and pays for a run.'); } catch (e) { toast(inviteLink()); } }
 function shareText() {
   const L = CH.last || { kind: 'banked', pay: 0, marsh: D.name };
   const first = L.kind === 'arrived' ? 'I crossed the ' + L.marsh + ' marsh in Hood Up and plugged into FROG Mark 1: +' + fmt(L.pay) + ' mosquitos.' : L.kind === 'banked' ? 'I banked +' + fmt(L.pay) + ' mosquitos on the ' + L.marsh + ' marsh in Hood Up.' : 'A Watcher caught me on the ' + L.marsh + ' marsh in Hood Up.';

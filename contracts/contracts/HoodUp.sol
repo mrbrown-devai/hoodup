@@ -38,7 +38,7 @@ contract HoodUp is ZamaEthereumConfig {
     /// @notice Runs per player per day, extra runs for sharing that day, and runs banked for each friend brought in.
     uint8 public constant DAILY_GAMES = 5;
     uint8 public constant SHARE_BONUS = 2;
-    uint8 public constant REFERRAL_BONUS = 3;
+    uint8 public constant REFERRAL_BONUS = 1; // free games for the player who invited, once the friend pays for a run
     uint8 public constant REFERRAL_CAP = 10; // rewarded friends per player, for the whole season
 
     function mode(uint8 m) public pure returns (Mode memory) {
@@ -92,13 +92,14 @@ contract HoodUp is ZamaEthereumConfig {
         uint32 runs;
         uint32 arrivals; // runs that reached FROG Mark 1
         uint32 xp; // public Pond XP: pads opened and marshes crossed
-        uint32 bonusGames; // extra runs banked from referrals, usable any day
+        uint32 bonusGames; // free games banked from referrals: no payment, no daily slot, usable any day
         uint8 referrals; // friends already rewarded
         uint32 day; // the day `usedToday` and `shared` refer to
         uint8 usedToday;
         bool shared;
         uint64 staked; // public once a finished run is settled: mosquitos staked
         uint64 banked; // public once a finished run is settled: mosquitos paid out
+        bool paid; // has paid for a run at least once. This is what rewards the player who invited them.
     }
 
     struct Geometry {
@@ -260,6 +261,35 @@ contract HoodUp is ZamaEthereumConfig {
         }
     }
 
+    /// @dev Takes the player's place for a run: the free first run, a paid run, or a free game earned by inviting.
+    function _enter(Profile storage p, address player) private returns (bool newDay) {
+        newDay = p.day != uint32(block.timestamp / 1 days);
+        _rollDay(p);
+        // The first run is on the house. After that a run is paid for, and the payment stays in the game, unless
+        // the player spends a free game earned by inviting a friend.
+        bool onTheHouse = p.runs < FREE_RUNS;
+        if (!onTheHouse && msg.value < runPrice) {
+            if (p.bonusGames == 0) revert PaymentRequired();
+            p.bonusGames -= 1;
+        } else {
+            if (p.usedToday >= DAILY_GAMES + (p.shared ? SHARE_BONUS : 0)) revert DailyLimit();
+            p.usedToday += 1;
+            if (!onTheHouse && !p.paid) {
+                // Paying for a first run is what counts as "a friend joined": a fake friend costs as much as the
+                // free game it would earn, so inviting yourself gains nothing.
+                p.paid = true;
+                if (p.referrer != address(0)) {
+                    Profile storage ref = _profiles[p.referrer];
+                    if (ref.referrals < REFERRAL_CAP) {
+                        ref.referrals += 1;
+                        ref.bonusGames += REFERRAL_BONUS;
+                        emit ReferralRewarded(p.referrer, player);
+                    }
+                }
+            }
+        }
+    }
+
     function _rollDay(Profile storage p) private {
         uint32 today = uint32(block.timestamp / 1 days);
         if (p.day != today) {
@@ -321,13 +351,7 @@ contract HoodUp is ZamaEthereumConfig {
         Profile storage p = _profiles[player];
         if (bytes(p.name).length == 0) revert NoProfile();
         if (activeRun[player] != 0) revert RunInProgress();
-        // The first run is free. After that each run is paid for, and the payment stays in the game.
-        if (p.runs >= FREE_RUNS && msg.value < runPrice) revert PaymentRequired();
-        bool newDay = p.day != uint32(block.timestamp / 1 days);
-        _rollDay(p);
-        if (p.usedToday < DAILY_GAMES + (p.shared ? SHARE_BONUS : 0)) p.usedToday += 1;
-        else if (p.bonusGames > 0) p.bonusGames -= 1;
-        else revert DailyLimit();
+        bool newDay = _enter(p, player);
         if (!claimed[player]) _firstClaim(player);
         // Nobody is locked out for the season: the first run of a day starts with at least DAILY_FLOOR mosquitos.
         else if (newDay) _setBalance(player, FHE.max(_balance[player], DAILY_FLOOR));
@@ -715,15 +739,6 @@ contract HoodUp is ZamaEthereumConfig {
         p.runs += 1;
         if (status == Status.Arrived) {
             p.arrivals += 1;
-            // The friend who invited this player is rewarded once, when the player first reaches FROG Mark 1.
-            if (p.arrivals == 1 && p.referrer != address(0)) {
-                Profile storage ref = _profiles[p.referrer];
-                if (ref.referrals < REFERRAL_CAP) {
-                    ref.referrals += 1;
-                    ref.bonusGames += REFERRAL_BONUS;
-                    emit ReferralRewarded(p.referrer, r.player);
-                }
-            }
         }
         FHE.makePubliclyDecryptable(r.marsh);
         FHE.makePubliclyDecryptable(r.stake); // the stake was secret while the run was played; the result is public

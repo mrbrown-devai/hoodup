@@ -89,7 +89,7 @@ const BANK = [
   {"q": "Which pads never hide a Watcher?", "a": ["The shore, sanctuaries, shards and goal pads", "None, every pad can", "The middle row"], "why": "The contract guarantees it."},
   {"q": "How many runs do you get each day?", "a": ["Five", "One", "Unlimited"], "why": "Use them well."},
   {"q": "How many extra runs does sharing a result give you that day?", "a": ["Two", "Ten", "None"], "why": "Tell the Pond."},
-  {"q": "A friend you invited crosses a marsh for the first time. What do you bank?", "a": ["Three extra runs", "One extra run", "Twenty extra runs"], "why": "Bring frogs to the Pond."},
+  {"q": "A friend you invited pays for a run for the first time. What do you get?", "a": ["One free game", "Ten free games", "Nothing"], "why": "Bring frogs to the Pond."},
   {"q": "What are mosquitos?", "a": ["Free in-game points with no monetary value", "A token you can sell", "Testnet ETH"], "why": "Points, not money."},
   {"q": "Do you need a wallet to play Hood Up?", "a": ["No, the game keeps a key in your browser", "Yes, a browser wallet", "Yes, a hardware wallet"], "why": "Just play."},
   {"q": "Who pays the gas for your moves?", "a": ["The game wallet", "You", "Your internet provider"], "why": "The player never pays and never signs."},

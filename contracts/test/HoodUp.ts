@@ -450,32 +450,49 @@ describe("HoodUp", function () {
     expect(await game.gamesLeft(alice.address)).to.eq(4n);
   });
 
-  it("banks 3 extra runs for the referrer once the invited friend first reaches FROG Mark 1", async function () {
-    this.timeout(600000);
+  it("gives the inviter one free game once the invited friend pays for a run, and only once", async function () {
     await register(alice);
     await expect(game.connect(bob).shareBonus()).to.be.revertedWithCustomError(game, "NoProfile");
     await (await game.connect(bob).register("bobby", "", bob.address)).wait(); // cannot refer yourself
     expect((await game.profileOf(bob.address)).referrer).to.eq(ethers.ZeroAddress);
     await (await game.connect(bob).register("bobby", "", alice.address)).wait();
     expect((await game.profileOf(bob.address)).referrer).to.eq(alice.address);
+    const price = await game.runPrice();
+    const enc = async (who: HardhatEthersSigner) => fhevm.createEncryptedInput(addr, who.address).add64(10).encrypt();
+    const before = (await game.profileOf(alice.address)).bonusGames;
 
-    // A quick banked run is not enough.
-    const first = await seal(bob, 10);
-    await hop(bob, first, 0);
-    await (await game.connect(bob).bank()).wait();
-    expect(await game.gamesLeft(alice.address)).to.eq(5n);
-
-    let arrived = 0;
-    for (let k = 0; k < 40 && arrived < 2; k++) {
-      await ethers.provider.send("evm_increaseTime", [86400]);
-      await ethers.provider.send("evm_mine", []);
-      const runId = await seal(bob, 10);
-      if ((await playToTheEnd(bob, runId, MODES[0])) === Status.Arrived) arrived++;
-      if (arrived === 1) expect(await game.gamesLeft(alice.address)).to.eq(8n);
+    // The friend's free first run earns nothing for the inviter.
+    let e = await enc(bob);
+    await (await game.connect(bob).seal(0, e.handles[0], e.inputProof)).wait();
+    await (await game.connect(bob).forfeit(await game.activeRun(bob.address))).wait();
+    expect((await game.profileOf(alice.address)).bonusGames).to.eq(before);
+    // The friend's first paid run does, once.
+    for (let k = 0; k < 2; k++) {
+      e = await enc(bob);
+      await (await game.connect(bob).seal(0, e.handles[0], e.inputProof, { value: price })).wait();
+      await (await game.connect(bob).forfeit(await game.activeRun(bob.address))).wait();
+      expect((await game.profileOf(alice.address)).bonusGames).to.eq(before + 1n);
     }
-    expect(arrived).to.eq(2);
-    expect(await game.gamesLeft(alice.address)).to.eq(8n); // only the first crossing counts
     expect((await game.profileOf(alice.address)).referrals).to.eq(1n);
+    expect((await game.profileOf(bob.address)).paid).to.eq(true);
+
+    // The inviter spends the free game: no payment, and no daily slot used.
+    if ((await game.profileOf(alice.address)).runs === 0n) {
+      e = await enc(alice);
+      await (await game.connect(alice).seal(0, e.handles[0], e.inputProof)).wait();
+      await (await game.connect(alice).forfeit(await game.activeRun(alice.address))).wait();
+    }
+    const used = (await game.profileOf(alice.address)).usedToday;
+    e = await enc(alice);
+    await (await game.connect(alice).seal(0, e.handles[0], e.inputProof)).wait();
+    await (await game.connect(alice).forfeit(await game.activeRun(alice.address))).wait();
+    const after = await game.profileOf(alice.address);
+    expect(after.bonusGames).to.eq(before);
+    expect(after.usedToday).to.eq(used);
+    if (before === 0n) {
+      e = await enc(alice);
+      await expect(game.connect(alice).seal(0, e.handles[0], e.inputProof)).to.be.revertedWithCustomError(game, "PaymentRequired");
+    }
     await (await game.connect(bob).register("bobby", "", owner.address)).wait();
     expect((await game.profileOf(bob.address)).referrer).to.eq(alice.address); // cannot be changed afterwards
   });
