@@ -755,3 +755,8 @@ Chain.init().then(ok => {
   ui();
 });
 window.READY = true;
+// Arriving from the profile page to choose a name: skip the title screen and open the name form straight away.
+if (new URLSearchParams(location.search).get('name') === '1' && ON()) {
+  show('#title', false); G.phase = 'stake'; G.camMode = 'intro'; G.introT = 0; ui();
+  chainConnect().then(resumed => { ui(); if (!resumed && CH.profile && !CH.profile.name) openSignup(); }).catch(() => { });
+}
