@@ -54,5 +54,29 @@
       "maxDuration": 10
     }
   },
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "hoodup.zfrog.xyz"
+        }
+      ],
+      "destination": "https://play.zfrog.xyz/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "hoodup-mrbrown-devais-projects.vercel.app"
+        }
+      ],
+      "destination": "https://play.zfrog.xyz/:path*",
+      "permanent": false
+    }
+  ]
 }
