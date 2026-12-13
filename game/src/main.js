@@ -470,7 +470,7 @@ async function chainAction() {
   try {
     if (!CH.connected && await chainConnect()) { CH.busy = false; ui(); return; }      // an open run was resumed
     if (!CH.profile || !CH.profile.name) { CH.busy = false; openSignup(); ui(); return; }
-    if (CH.profile.left <= 0) { CH.busy = false; toast('No runs left today. Share a result on X for 2 more, or invite a friend for 3.'); ui(); return; }
+    if (CH.profile.left <= 0) { CH.busy = false; toast('No runs left today. Share a result on X for 1 free run, or invite a friend for 1 more.'); ui(); return; }
     CH.sess = await Chain.sessionState();
     if (!CH.sess.enough) { log('the game wallet is sending gas to your session'); CH.sess = await Chain.startSession(); log('session fuelled, nothing to sign', 'y'); }
     log('encrypting the stake in your browser'); const run = await Chain.seal(G.stake, MI());
@@ -554,7 +554,7 @@ function shareText() {
 }
 function shareOnX() {
   window.open('https://x.com/intent/post?text=' + encodeURIComponent(shareText()), '_blank', 'noopener');
-  if (ON() && CH.profile && !CH.profile.shared) { CH.profile.shared = true; Chain.share().then(() => { CH.profile.left += 2; toast('Thanks for sharing: 2 extra runs today.'); ui(); }).catch(() => { }); }
+  if (ON() && CH.profile && !CH.profile.shared) { CH.profile.shared = true; Chain.share().then(() => { CH.profile.left += 1; toast('Thanks for sharing: 1 free run added.'); ui(); }).catch(() => { }); }
 }
 async function openLadder() {
   const box = $('#ld-rows'); box.textContent = 'Reading the ladder from the contract…'; show('#ladder', true);

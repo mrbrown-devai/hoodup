@@ -427,7 +427,7 @@ describe("HoodUp", function () {
     expect((await game.ladder(5, 10)).length).to.eq(0);
   });
 
-  it("limits a player to 5 runs a day, plus 2 for sharing, and resets the next day", async function () {
+  it("limits a player to 5 paid runs a day, gives one free run for sharing, and resets the next day", async function () {
     const quick = async () => {
       const runId = await seal(alice, 1);
       await hop(alice, runId, 0);
@@ -442,10 +442,14 @@ describe("HoodUp", function () {
     );
     await (await game.connect(alice).shareBonus()).wait();
     await expect(game.connect(alice).shareBonus()).to.be.revertedWithCustomError(game, "AlreadyShared");
-    expect(await game.gamesLeft(alice.address)).to.eq(2n);
-    await quick();
-    await quick();
-    await expect(game.connect(alice).seal(0, enc.handles[0], enc.inputProof, { value: await game.runPrice() })).to.be.revertedWithCustomError(
+    expect(await game.gamesLeft(alice.address)).to.eq(1n);
+    // The free run needs no payment and works even when the day's paid runs are used up.
+    await (await game.connect(alice).seal(0, enc.handles[0], enc.inputProof)).wait();
+    await (await game.connect(alice).forfeit(await game.activeRun(alice.address))).wait();
+    expect(await game.gamesLeft(alice.address)).to.eq(0n);
+    const again = await fhevm.createEncryptedInput(addr, alice.address).add64(1).encrypt();
+    await expect(game.connect(alice).seal(0, again.handles[0], again.inputProof)).to.be.revertedWithCustomError(game, "PaymentRequired");
+    await expect(game.connect(alice).seal(0, again.handles[0], again.inputProof, { value: await game.runPrice() })).to.be.revertedWithCustomError(
       game,
       "DailyLimit",
     );

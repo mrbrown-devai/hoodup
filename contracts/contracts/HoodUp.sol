@@ -37,7 +37,7 @@ contract HoodUp is ZamaEthereumConfig {
 
     /// @notice Runs per player per day, extra runs for sharing that day, and runs banked for each friend brought in.
     uint8 public constant DAILY_GAMES = 5;
-    uint8 public constant SHARE_BONUS = 2;
+    uint8 public constant SHARE_BONUS = 1; // free games for sharing a result, once a day
     uint8 public constant REFERRAL_BONUS = 1; // free games for the player who invited, once the friend pays for a run
     uint32 public constant LESSON_XP = 50; // Pond XP for a right answer at a sanctuary
     uint8 public constant REFERRAL_CAP = 10; // rewarded friends per player, for the whole season
@@ -212,7 +212,7 @@ contract HoodUp is ZamaEthereumConfig {
         emit Registered(player, name, handle, p.referrer);
     }
 
-    /// @notice Sharing a result unlocks SHARE_BONUS extra runs for the day. Once per day, on the honour system.
+    /// @notice Sharing a result earns SHARE_BONUS free game. Once per day, on the honour system.
     function shareBonus() external {
         address player = msg.sender;
         Profile storage p = _profiles[player];
@@ -220,6 +220,7 @@ contract HoodUp is ZamaEthereumConfig {
         _rollDay(p);
         if (p.shared) revert AlreadyShared();
         p.shared = true;
+        p.bonusGames += SHARE_BONUS;
         emit Shared(player, p.day);
     }
 
@@ -235,7 +236,7 @@ contract HoodUp is ZamaEthereumConfig {
     function gamesLeft(address player) public view returns (uint32) {
         Profile storage p = _profiles[player];
         bool today = p.day == uint32(block.timestamp / 1 days);
-        uint32 allowance = DAILY_GAMES + (today && p.shared ? SHARE_BONUS : 0);
+        uint32 allowance = DAILY_GAMES;
         uint32 used = today ? p.usedToday : 0;
         return (allowance > used ? allowance - used : 0) + p.bonusGames;
     }
@@ -275,7 +276,7 @@ contract HoodUp is ZamaEthereumConfig {
             if (p.bonusGames == 0) revert PaymentRequired();
             p.bonusGames -= 1;
         } else {
-            if (p.usedToday >= DAILY_GAMES + (p.shared ? SHARE_BONUS : 0)) revert DailyLimit();
+            if (p.usedToday >= DAILY_GAMES) revert DailyLimit();
             p.usedToday += 1;
             if (!onTheHouse && !p.paid) {
                 // Paying for a first run is what counts as "a friend joined": a fake friend costs as much as the

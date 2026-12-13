@@ -204,7 +204,7 @@ export class RealChain extends Base {
     catch (e) { const taken = await this.read.ownerOfName(name).catch(() => ethers.ZeroAddress); if (taken !== ethers.ZeroAddress && taken.toLowerCase() !== this.account.toLowerCase()) throw new Error('That name is taken. Pick another one.'); throw e; }
     finally { this._stage(null); }
   }
-  /** Sharing unlocks extra runs for the day. */
+  /** Sharing a result earns one free run, once a day. */
   async share() { await this._mined(await this._send('shareBonus', [], 'share bonus'), 'Share bonus'); }
   /** The public Season 1 ladder, best Pond XP first. Reads every page, however many players there are. */
   async ladder() {
