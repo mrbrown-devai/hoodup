@@ -39,6 +39,7 @@ contract HoodUp is ZamaEthereumConfig {
     uint8 public constant DAILY_GAMES = 5;
     uint8 public constant SHARE_BONUS = 2;
     uint8 public constant REFERRAL_BONUS = 1; // free games for the player who invited, once the friend pays for a run
+    uint32 public constant LESSON_XP = 50; // Pond XP for a right answer at a sanctuary
     uint8 public constant REFERRAL_CAP = 10; // rewarded friends per player, for the whole season
 
     function mode(uint8 m) public pure returns (Mode memory) {
@@ -81,6 +82,7 @@ contract HoodUp is ZamaEthereumConfig {
         bool marshPublished;
         uint128 marshClear; // the decrypted mask, once proven onchain
         uint64 stakeClear; // the stake, once proven onchain. Hidden while the run is being played.
+        uint128 lessonMask; // sanctuaries whose question has been answered
     }
 
     /// @notice The public face of a player: what the Season 1 ladder shows. Mosquito scores are not here, they stay
@@ -135,6 +137,7 @@ contract HoodUp is ZamaEthereumConfig {
     event Ended(uint256 indexed runId, Status status, bytes32 marshHandle);
     event Settled(uint256 indexed runId, address indexed player, uint64 stake, uint64 payout);
     event RunPriceSet(uint256 price);
+    event Lesson(uint256 indexed runId, address indexed player);
     event MarshPublished(uint256 indexed runId, uint128 marsh);
     event SeasonClosed(uint256 players);
     event Forfeited(uint256 indexed runId, address indexed by);
@@ -549,6 +552,21 @@ contract HoodUp is ZamaEthereumConfig {
     // ---------------------------------------------------------------- season
 
     /// @notice Close Season 1: no new runs. Scores are then opened in pages with `revealScores`.
+    /// @notice A right answer to the question asked at a sanctuary earns Pond XP, once per sanctuary reached.
+    ///         The answer is graded by the game page, not here: a contract cannot check an answer without
+    ///         publishing it. Pond XP does not rank the ladder, so there is nothing to win by lying.
+    function lesson(uint256 runId, bool right) external {
+        Run storage r = _runs[runId];
+        if (r.player != msg.sender) revert NotYourRun();
+        uint128 waiting = r.openedMask & r.sanctMask & ~r.lessonMask;
+        if (waiting == 0) revert NothingOpened();
+        r.lessonMask |= waiting & (~waiting + 1);
+        if (right) {
+            _profiles[msg.sender].xp += LESSON_XP;
+            emit Lesson(runId, msg.sender);
+        }
+    }
+
     function setRunPrice(uint256 price) external {
         if (msg.sender != owner) revert NotOwner();
         runPrice = price;

@@ -409,9 +409,9 @@ function answer(i) {
   const q = G.q; if (!q || q.done) return; q.done = true; const ok = i === q.ok;
   [...$('#q-ans').children].forEach((b, j) => { b.disabled = true; if (j === q.ok) b.classList.add('ok'); else if (j === i) b.classList.add('no'); });
   const had = G.shields >= 1;
-  if (ON()) { G.shields = 1; G.qWon = had ? false : 'shield'; log(had ? 'sanctuary: your shield is already up' : 'sanctuary: ZFROG gives you a shield', 'g'); sfx(ok ? 'good' : 'bad'); }
+  if (ON()) { G.shields = 1; G.qWon = had ? false : 'shield'; log(had ? 'sanctuary: your shield is already up' : 'sanctuary: ZFROG gives you a shield', 'g'); sfx(ok ? 'good' : 'bad'); Chain.lesson(ok); if (ok) log('right answer: +50 Pond XP', 'g'); }
   else if (ok) { G.shields = 1; G.bonus += 25; G.qWon = had ? 'bonus' : 'shield'; log(had ? 'lesson answered: bonus +25 (shield already up)' : 'lesson answered: shield +1, bonus +25', 'g'); sfx('good'); } else { log('lesson missed', 'r'); sfx('bad'); }
-  if (ON()) $('#q-why').textContent = (ok ? 'Right. ' : 'Not quite. ') + q.why + (had ? '' : ' The sanctuary shields you either way.');
+  if (ON()) $('#q-why').textContent = (ok ? 'Right, +50 Pond XP. ' : 'Not quite. ') + q.why + (had ? '' : ' The sanctuary shields you either way.');
   else $('#q-why').textContent = (ok ? (had ? 'Right. You already carry a shield, so this one pays 25 mosquitos. ' : 'Right. ') : 'Not quite. ') + q.why; $('#q-go').style.display = 'block';
 }
 function closeQ() {

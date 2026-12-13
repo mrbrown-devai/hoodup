@@ -53,7 +53,7 @@ const HASH = /^0x[0-9a-fA-F]{64}$/;
 // too tight on the live network would fail a move. Measured on the FHEVM mock: seal 740k, hop 430k.
 const RUN_GAS = 8000000n;   // rough gas for one whole run: a seal, about ten hops with their proofs, and a bank
 // Generous on purpose: Sepolia has repriced state creation, and unused gas is not charged.
-const GAS = { register: 3000000n, shareBonus: 1500000n, seal: 12000000n, hop: 6000000n, resolve: 4000000n, bank: 6000000n, plugIn: 6000000n, publishMarsh: 4000000n, forfeit: 4000000n };
+const GAS = { lesson: 1000000n, register: 3000000n, shareBonus: 1500000n, seal: 12000000n, hop: 6000000n, resolve: 4000000n, bank: 6000000n, plugIn: 6000000n, publishMarsh: 4000000n, forfeit: 4000000n };
 
 class Base {
   constructor() { this.account = null; this.session = null; this.runId = 0n; this.stage = null; this.onStage = () => { }; this.txs = []; }
@@ -213,6 +213,9 @@ export class RealChain extends Base {
     return rows.map(e => ({ player: e.player, name: e.name, handle: e.handle, runs: Number(e.runs), arrivals: Number(e.arrivals), xp: Number(e.xp), net: Number(e.banked) - Number(e.staked) })).filter(e => e.runs > 0).sort((a, b) => b.net - a.net || b.arrivals - a.arrivals || b.xp - a.xp);
   }
 
+  /** A right answer at a sanctuary: 50 Pond XP, recorded in the background so the game does not wait. */
+  lesson(right) { if (this.runId) this._send('lesson', [this.runId, right], 'sanctuary answer').catch(() => { }); }
+
   /** Pick a marsh and seal: the stake is encrypted here, the Watchers are drawn onchain. */
   async seal(stake, mi) {
     this.txs = this.txs.filter(t => t.label.startsWith('gas'));
@@ -370,6 +373,7 @@ class MockChain extends Base {
     else { this.opened.push({ pad, count }); if (this.sanct.includes(pad)) this.shield = true; if (this.shard.includes(pad)) this.shards++; }
     this._tx('deliver KMS proof'); this._stage(null); return { watcher, count };
   }
+  lesson() { }
   async bank() { this._stage('tx'); await sleep(this.delay); this.bal += Math.floor(this.stake * bankMult(this.mode, this.opened.filter(o => this._risky(o.pad)).length) / 100); this._done('banked'); this._tx('bank'); this._stage(null); }
   async plugIn() { this._stage('tx'); await sleep(this.delay); this.bal += Math.floor(this.stake * goalMult(this.mode, this.shards) / 100); this._done('arrived'); this._tx('plug into FROG Mark 1'); this._stage(null); }
   async forfeit() { this._stage('tx'); await sleep(this.delay); this._done('bust'); this._tx('abandon run'); this._stage(null); }

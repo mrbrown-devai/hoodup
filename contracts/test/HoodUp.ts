@@ -380,6 +380,12 @@ describe("HoodUp", function () {
       }
       if (got) {
         expect((await game.getRun(runId)).shield).to.eq(true);
+        // One answer per sanctuary reached: a right one earns LESSON_XP, and only the player can answer.
+        const xp = (await game.profileOf(alice.address)).xp;
+        await expect(game.connect(bob).lesson(runId, true)).to.be.revertedWithCustomError(game, "NotYourRun");
+        await (await game.connect(alice).lesson(runId, true)).wait();
+        expect((await game.profileOf(alice.address)).xp).to.eq(xp + 50n);
+        await expect(game.connect(alice).lesson(runId, true)).to.be.revertedWithCustomError(game, "NothingOpened");
         return;
       }
       await (await game.connect(alice).bank()).wait();
