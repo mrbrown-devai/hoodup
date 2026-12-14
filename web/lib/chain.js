@@ -16,6 +16,7 @@ async function address() {
   return current;
 }
 const refresh = () => { checked = 0; };
+const address_ = address;
 const { abi: ABI } = require('./HoodUp.json');   // the compiled contract this site was built with
 function provider() {
   const fr = new ethers.FetchRequest(RPC); fr.timeout = 8000; fr.setThrottleParams({ maxAttempts: 2 });
@@ -33,25 +34,29 @@ function multiplier(mode, status, risked, shards) {
   if (status === 'arrived') return Math.floor(m.goal * (m.shards + Math.min(shards, m.shards)) / (2 * m.shards));
   return 0;
 }
-// A player's runs, newest first: found through the Sealed events that carry their address, then read one by one.
-// The public node limits how far back one query may look, so we walk back in windows and stop once every run the
-// profile counts has been found.
-const SPAN = 40000, WINDOWS = 8, runsCache = new Map();
+// A player's runs, newest first. Read straight from the contract's state, run by run from the latest one: the public
+// node prunes old event logs, so a search through events loses runs after a few days. State is never pruned.
+const runsCache = new Map(), settledRuns = new Map();
+async function runAt(g, at, id) {
+  const k = at + ':' + id, hit = settledRuns.get(k); if (hit) return hit;
+  const r = await g.getRun(id);
+  if (r.marshPublished) { settledRuns.set(k, r); if (settledRuns.size > 5000) settledRuns.clear(); }
+  return r;
+}
 async function history(address, expected) {
   const hit = runsCache.get(address);
-  if (hit && Date.now() - hit.at < 30000) return hit.runs;
-  const g = await game(), head = await g.runner.provider.getBlockNumber(), ids = [];
-  for (let w = 0, to = head; w < WINDOWS && to > 0 && ids.length < expected; w++, to -= SPAN + 1) {
-    const logs = await g.queryFilter(g.filters.Sealed(null, address), Math.max(0, to - SPAN), to);
-    for (const l of logs.reverse()) ids.push(l.args.runId);
-  }
-  const runs = [];
-  for (const id of ids.slice(0, 50)) {
-    const r = await g.getRun(id), status = STATUS[Number(r.status)] || 'none', mode = Number(r.mode);
-    const risked = Number(r.risked), shards = Number(r.shards);
-    const settled = r.marshPublished;
-    runs.push({ id: Number(id), stake: settled ? Number(r.stakeClear) : null, marsh: MODES[mode] ? MODES[mode].name : '?', status, opened: Number(r.opened), risked, shards, mult: multiplier(mode, status, risked, shards),
-      at: Number(r.lastMove) * 1000 });
+  if (hit && Date.now() - hit.at < 15000) return hit.runs;
+  const g = await game(), at = await address_(), total = Number(await g.runCount()), who = address.toLowerCase();
+  const want = Math.min(Number(expected) || 0, 50), runs = [];
+  for (let hi = total; hi >= 1 && runs.length < want && total - hi < 1500; hi -= 25) {
+    const ids = []; for (let id = hi; id >= Math.max(1, hi - 24); id--) ids.push(id);
+    const page = await Promise.all(ids.map(id => runAt(g, at, id)));
+    page.forEach((r, i) => {
+      if (r.player.toLowerCase() !== who || runs.length >= want) return;
+      const status = STATUS[Number(r.status)] || 'none', mode = Number(r.mode), risked = Number(r.risked), shards = Number(r.shards);
+      runs.push({ id: ids[i], stake: r.marshPublished ? Number(r.stakeClear) : null, marsh: MODES[mode] ? MODES[mode].name : '?', status, opened: Number(r.opened), risked, shards,
+        mult: multiplier(mode, status, risked, shards), verified: r.marshPublished, at: Number(r.lastMove) * 1000 });
+    });
   }
   runsCache.set(address, { at: Date.now(), runs }); if (runsCache.size > 2000) runsCache.clear();
   return runs;

@@ -62,8 +62,8 @@
     var v=$('verdict');
     if(d.verified===true){ v.className='verdict ok'; $('v-title').textContent='Verified onchain'; $('v-sub').textContent='The marsh was opened with a proof from the Zama KMS, and the contract confirms every number this player saw.' }
     else if(d.verified===false){ v.className='verdict bad'; $('v-title').textContent='The contract check failed'; $('v-sub').textContent='verifyRun('+d.id+') returned false.' }
-    else if(!d.over){ v.className='verdict'; $('v-title').textContent='This run is still being played'; $('v-sub').textContent='The marsh is encrypted. Nobody can read it until the run ends.' }
-    else { v.className='verdict'; $('v-title').textContent='Run ended, marsh not opened yet'; $('v-sub').textContent='The marsh is decryptable. Anyone can publish it with its proof; the game does it when the result screen is shown.' }
+    else if(!d.over){ v.className='verdict'; $('v-title').textContent='This run is still being played'; $('v-sub').textContent='The marsh is encrypted. Nobody can read it until the run ends. This page updates by itself.' }
+    else { v.className='verdict'; $('v-title').textContent='Opening the marsh…'; $('v-sub').textContent='The run is over. The game is publishing the marsh with its KMS proof. This page updates by itself in a few seconds.' }
     $('t-result').textContent=LABEL[d.status]||d.status;
     $('t-stake').textContent=d.stake!=null?num(d.stake):'hidden';
     $('t-mult').textContent=d.over?multTxt(d.mult):'-';
@@ -115,7 +115,8 @@
   }
 
   if(player) get('/api/run?player='+encodeURIComponent(player)).then(showList).catch(function(e){ fail(e.message==='error'?'This frog could not be read right now. Reload in a minute.':e.message) });
-  else if(id) get('/api/run?id='+encodeURIComponent(id)).then(showRun).catch(function(e){ fail(e.message==='error'?'This run could not be read right now. Reload in a minute.':e.message) });
+  else if(id){ var tries=0, again=function(){ get('/api/run?id='+encodeURIComponent(id)+(tries?'&t='+Date.now():'')).then(function(d){ showRun(d); if(d.verified!==true&&d.verified!==false&&tries++<40) setTimeout(again,4000) }).catch(function(e){ if(tries&&tries++<40) return setTimeout(again,4000); fail(e.message==='error'?'This run could not be read right now. Reload in a minute.':e.message) }) }; again() }
+  else if(false) get('').then(showRun).catch(function(e){ fail(e.message==='error'?'This run could not be read right now. Reload in a minute.':e.message) });
   else fail('Add a run number to the address, like /run?id=1, or open a run from the ladder.');
 })();
 </script></body></html>

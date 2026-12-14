@@ -444,7 +444,7 @@ function endRun(kind) {
 function openMarsh() {
   const box = $('#r-verify'), token = G.runToken, mi = MI();
   const line = (state, txt) => { const d = document.createElement('div'); d.className = 'v ' + state; d.textContent = txt; box.appendChild(d); };
-  box.textContent = ''; line('wait', 'Opening the marsh: waiting for the public decryption…');
+  box.textContent = ''; line('wait', 'Opening the marsh with its KMS proof. This takes about 20 seconds: the proof appears here.'); proofLink(box, Chain.runId, 0);
   const shown = cells.filter(c => c.visited).map(c => ({ pad: padOf(c), count: c.count }));
   Chain.reveal().then(v => {
     if (token !== G.runToken) return;                       // the player already started another run

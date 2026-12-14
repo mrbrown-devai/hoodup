@@ -16,7 +16,7 @@ const LABEL = {
   Settled: 'Ladder settled from the opened stake',
   Lesson: 'Sanctuary question answered',
 };
-const SPAN = 40000, done = new Map();
+const SPAN = 38000, done = new Map();
 const pop = v => { let n = 0; for (let x = BigInt(v); x > 0n; x >>= 1n) n += Number(x & 1n); return n; };
 
 async function one(id) {
@@ -37,7 +37,8 @@ async function one(id) {
   const topic = ethers.zeroPadValue(ethers.toBeHex(id), 32);
   let txs = [], logsOk = true;
   try {
-    const from = Math.max(0, est - 5000), to = Math.min(head, from + SPAN);
+    // The node keeps about 40,000 blocks of logs (some six days). Older runs keep their state, not their event list.
+    const from = Math.max(0, est - 5000, head - SPAN), to = Math.min(head, from + SPAN);
     const logs = await provider.getLogs({ address: contract, topics: [null, topic], fromBlock: from, toBlock: to });
     const seen = new Map();
     for (const l of logs) {
