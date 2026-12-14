@@ -1,6 +1,6 @@
 // Running the game without a terminal.
 //   ensure: anyone may ask. It only makes sure the contract version that ships with this site is deployed, once.
-//   status, collect, price, close: the admin only (the account whose email is ADMIN_EMAIL, signed in for real).
+//   status, collect, price, gift, close: the admin only (the account whose email is ADMIN_EMAIL, signed in for real).
 // Owner actions are sent by the game wallet, which owns the contract it deployed.
 const { ethers, provider, game, address } = require('../lib/chain');
 const { ensure } = require('../lib/deploy');
@@ -23,6 +23,12 @@ module.exports = async (req, res) => {
     let tx = null;
     if (b.action === 'collect') tx = await g.withdraw();
     else if (b.action === 'price') { const v = String(b.price || ''); if (!/^\d{1,3}(\.\d{1,6})?$/.test(v)) return fail(400, 'Give a price in ETH, like 0.001.'); tx = await g.setRunPrice(ethers.parseEther(v)); }
+    else if (b.action === 'gift') {   // test ETH from the game wallet to a frog, so the admin can test paid runs
+      if (!ethers.isAddress(String(b.to || ''))) return fail(400, 'Give a frog address.');
+      const amount = ethers.parseEther('0.01'), bal = await wallet.provider.getBalance(wallet.address);
+      if (bal < amount * 5n) return fail(400, 'The game wallet is too low to give ETH away.');
+      tx = await wallet.sendTransaction({ to: ethers.getAddress(String(b.to)), value: amount, gasLimit: 300000n });
+    }
     else if (b.action === 'close') { if (b.confirm !== 'close the season') return fail(400, 'Type the confirmation.'); tx = await g.closeSeason(); }
     else return fail(400, 'Bad request.');
     return res.status(200).json({ ok: true, tx: tx.hash });
