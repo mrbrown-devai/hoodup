@@ -81,7 +81,7 @@
 <ul class="facts"><li><span>Contract</span><b id="a-contract">-</b></li><li><span>Game wallet</span><b id="a-wallet">-</b></li><li><span>Paid by players, waiting in the contract</span><b id="a-held">-</b></li><li><span>Price of a run</span><b id="a-price">-</b></li><li><span>Players and runs</span><b id="a-count">-</b></li></ul>
 <div class="cta" style="align-items:center"><button class="btn small" id="a-collect" type="button">Collect payments into the game wallet</button><input id="a-newprice" placeholder="0.001" style="width:110px;margin:0" aria-label="New price in ETH"><button class="btn small ghost" id="a-setprice" type="button">Set price</button><span class="msg" id="a-msg" role="status"></span></div>
 <div class="cta" style="align-items:center;margin-top:12px"><input id="a-to" placeholder="Frog address (0x…)" style="width:min(100%,380px);margin:0" aria-label="Frog address to top up"><button class="btn small ghost" id="a-gift" type="button">Send 0.01 test ETH to this frog</button></div>
-<p class="muted small">Sepolia test ETH from the game wallet, enough for about 10 paid runs. Your own frog is filled in.</p></section>
+<p class="muted small">Sepolia test ETH from the game wallet, enough for about 10 paid runs. The frog of this browser is filled in.</p></section>
 
 <section class="box"><h3>Account</h3>
 <ul class="facts"><li><span>Signed in as</span><b id="email"></b></li><li><span>Your frog</span><b><a id="addr" target="_blank" rel="noopener">-</a></b></li><li><span>Frog key</span><b id="keynote">Kept encrypted with your account, and in this browser</b></li></ul>
@@ -156,7 +156,7 @@
     if(d.admin){ show('adm',true); var A=function(body){ return fetch('/api/admin',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify(body)}).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.error||'Failed'); return j }) }) };
       var load=function(){ A({action:'status'}).then(function(s){ $('a-contract').textContent=short(s.contract); $('a-wallet').textContent=short(s.wallet)+' ('+Number(s.walletEth).toFixed(4)+' ETH)'; $('a-held').textContent=s.held+' ETH'; $('a-price').textContent=s.runPrice+' ETH'; $('a-count').textContent=s.players+' / '+s.runs }).catch(function(e){ say($('a-msg'),e.message,'bad') }) }; load();
       $('a-collect').onclick=function(){ say($('a-msg'),'Sending…'); A({action:'collect'}).then(function(){ say($('a-msg'),'Sent. Updating in 20 seconds.','ok'); setTimeout(load,20000) }).catch(function(e){ say($('a-msg'),e.message,'bad') }) };
-      if(d.frog) $('a-to').value=d.frog;
+      var here=window.HU&&HU.address(); $('a-to').value=here||d.frog||'';
       $('a-gift').onclick=function(){ say($('a-msg'),'Sending…'); A({action:'gift',to:$('a-to').value.trim()}).then(function(){ say($('a-msg'),'0.01 ETH sent. It shows in the gas tank in about 20 seconds.','ok'); setTimeout(function(){ location.reload() },20000) }).catch(function(e){ say($('a-msg'),e.message,'bad') }) };
       $('a-setprice').onclick=function(){ say($('a-msg'),'Sending…'); A({action:'price',price:$('a-newprice').value.trim()}).then(function(){ say($('a-msg'),'Sent. Updating in 20 seconds.','ok'); setTimeout(load,20000) }).catch(function(e){ say($('a-msg'),e.message,'bad') }) }; }
     if(d.frog){ $('g-addr').value=d.frog; var eth=function(n){return n===0?'0':n<0.000001?'< 0.000001':String(Number(n.toFixed(6)))};
