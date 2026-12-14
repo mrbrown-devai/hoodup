@@ -1,0 +1,121 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hood Up: proof of a run</title><meta name="description" content="The onchain proof of a Hood Up run: the opened marsh, the contract's own check and every transaction on Sepolia.">
+<meta property="og:title" content="Hood Up: proof of a run"><meta property="og:description" content="The opened marsh, the contract's own check and every transaction of the run on Sepolia."><meta property="og:image" content="https://play.zfrog.xyz/assets/img/hero.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="/assets/site.css">
+<style>
+.verdict{display:flex;align-items:center;gap:16px;border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:0 0 22px;background:var(--panel)}
+.verdict i{flex:none;width:44px;height:44px;border-radius:50%;background:#55594a;position:relative}
+.verdict.ok{border-color:rgba(72,224,131,.55)}.verdict.ok i{background:var(--ok)}
+.verdict.ok i:after{content:"";position:absolute;left:16px;top:9px;width:10px;height:19px;border:solid #0b0d0a;border-width:0 3.5px 3.5px 0;transform:rotate(45deg)}
+.verdict.bad{border-color:rgba(255,106,90,.6)}.verdict.bad i{background:var(--bad)}
+.verdict b{display:block;font-size:20px;line-height:1.25}.verdict span{display:block;color:var(--soft);font-size:15px;margin-top:4px}
+.txs{list-style:none;padding:0;margin:0}
+.txs li{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px;margin:0}
+.txs li span{color:var(--soft);min-width:0}.txs li.key span{color:var(--text);font-weight:500}
+.txs a{font-family:"JetBrains Mono";font-size:13.5px;white-space:nowrap}
+.how li{margin:0 0 8px}
+@media(max-width:640px){.txs li{flex-direction:column;gap:3px}.verdict{padding:16px}.verdict b{font-size:17px}}
+</style></head><body>
+<main class="page"><div class="wrap"><h1 id="title">Proof of a run</h1>
+<p class="lead" id="lead">Reading the run from the contract on Sepolia…</p>
+
+<div id="one" style="display:none">
+<div class="verdict" id="verdict"><i></i><div><b id="v-title"></b><span id="v-sub"></span></div></div>
+<div class="tiles" style="grid-template-columns:repeat(4,1fr)"><div><b id="t-result">-</b><span>Result</span></div><div><b id="t-stake">-</b><span>Stake, opened at the end</span></div><div><b id="t-mult">-</b><span>Payout multiplier</span></div><div><b id="t-net">-</b><span>Mosquitos won or lost</span></div></div>
+
+<section class="box"><h3>What the contract says</h3>
+<ul class="checks" id="checks"></ul>
+<ul class="facts" id="facts"></ul>
+<div class="cta"><a class="btn" id="b-verify" target="_blank" rel="noopener">Check it yourself on Etherscan</a><a class="btn ghost" id="b-player">All runs of this frog</a></div></section>
+
+<section class="box"><div class="row"><h3>Every transaction of this run</h3><span class="muted" id="tx-count"></span></div>
+<ul class="txs" id="txs"></ul>
+<p class="muted small" id="tx-note">Each line opens the transaction on Sepolia Etherscan.</p></section>
+
+<section class="box"><h3>Check it without trusting this page</h3>
+<ol class="how muted"><li>Open the contract on Etherscan with the button above and go to "Read Contract".</li><li>Call <span class="mono">verifyRun</span> with the run number. It recomputes every number the player was shown from the opened marsh and returns true or false.</li><li>Call <span class="mono">getRun</span> with the same number to read the opened marsh, the stake and the pads that were opened.</li></ol></section>
+</div>
+
+<div id="list" style="display:none">
+<section class="box"><div class="row"><h3 id="l-title">Runs</h3><span class="muted" id="l-count"></span></div>
+<div class="scroll"><table><thead><tr><th>Run</th><th>Marsh</th><th>Result</th><th class="n">Pads</th><th class="n">Payout</th><th class="n x-s">Stake</th><th class="n">Proof</th></tr></thead><tbody id="l-rows"></tbody></table></div>
+<p class="muted small">Read from the contract. Open a run to see its proof and its transactions.</p></section>
+</div>
+
+<div class="cta" style="margin-top:8px"><a class="btn" href="/play">Play</a><a class="btn ghost" href="/ladder">Ladder</a></div>
+</div></main>
+<script src="/assets/app.js"></script><script src="/assets/site.js"></script><script>
+(function(){
+  var $=function(id){return document.getElementById(id)}, EX='https://sepolia.etherscan.io';
+  var el=function(tag,cls,txt){var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e};
+  var num=function(n){return Number(n).toLocaleString('en-US')}, short=function(a){return a.slice(0,6)+'…'+a.slice(-4)};
+  var LABEL={busted:'Caught by a Watcher',banked:'Banked',arrived:'Reached FROG Mark 1',active:'In progress'};
+  var multTxt=function(m){return m?'x'+(m/100).toFixed(2).replace(/0$/,''):'x0'};
+  var q=new URLSearchParams(location.search), id=q.get('id'), player=q.get('player');
+  var fail=function(msg){ $('lead').textContent=msg };
+  var get=function(u){ return fetch(u).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.error||'error'); return j }) }) };
+
+  function showRun(d){
+    var who=d.name||short(d.player);
+    document.title='Hood Up: proof of run #'+d.id; $('title').textContent='Proof of run #'+d.id;
+    $('lead').textContent=who+' played the '+d.marsh+' marsh'+(d.at?' on '+new Date(d.at).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):'')+'. Everything below is read from the contract on Sepolia.';
+    var v=$('verdict');
+    if(d.verified===true){ v.className='verdict ok'; $('v-title').textContent='Verified onchain'; $('v-sub').textContent='The marsh was opened with a proof from the Zama KMS, and the contract confirms every number this player saw.' }
+    else if(d.verified===false){ v.className='verdict bad'; $('v-title').textContent='The contract check failed'; $('v-sub').textContent='verifyRun('+d.id+') returned false.' }
+    else if(!d.over){ v.className='verdict'; $('v-title').textContent='This run is still being played'; $('v-sub').textContent='The marsh is encrypted. Nobody can read it until the run ends.' }
+    else { v.className='verdict'; $('v-title').textContent='Run ended, marsh not opened yet'; $('v-sub').textContent='The marsh is decryptable. Anyone can publish it with its proof; the game does it when the result screen is shown.' }
+    $('t-result').textContent=LABEL[d.status]||d.status;
+    $('t-stake').textContent=d.stake!=null?num(d.stake):'hidden';
+    $('t-mult').textContent=d.over?multTxt(d.mult):'-';
+    var net=d.stake!=null&&d.over?d.payout-d.stake:null, tn=$('t-net'); tn.textContent=net==null?'-':(net>0?'+':'')+num(net); if(net!=null) tn.className=net>=0?'up':'down';
+
+    var pub=d.txs.filter(function(t){return t.kind==='MarshPublished'})[0];
+    var c=$('checks'); c.textContent='';
+    var check=function(ok,txt,href,linkTxt){ var li=el('li',ok?'ok':'',null); li.appendChild(el('span',null,txt)); if(href){ var a=el('a',null,linkTxt); a.href=href; a.target='_blank'; a.rel='noopener'; li.appendChild(a) } c.appendChild(li) };
+    check(d.published,d.published?'Marsh opened with a KMS proof: '+d.watchers+' Watcher'+(d.watchers===1?' was':'s were')+' hidden in it':'Marsh not opened yet',pub?EX+'/tx/'+pub.hash:null,'See the transaction');
+    check(d.verified===true,d.verified===true?'verifyRun('+d.id+') returns true':d.verified===false?'verifyRun('+d.id+') returns false':'verifyRun('+d.id+') has nothing to check yet',EX+'/address/'+d.contract+'#readContract','Read the contract');
+    check(d.stake!=null,d.stake!=null?'Stake opened with the same proof: '+num(d.stake)+' mosquitos':'Stake still encrypted',null);
+
+    var f=$('facts'); f.textContent='';
+    var fact=function(k,val,href){ var li=el('li'); li.appendChild(el('span',null,k)); var b=el('b'); if(href){ var a=el('a','mono',val); a.href=href; a.target='_blank'; a.rel='noopener'; b.appendChild(a) } else b.textContent=val; li.appendChild(b); f.appendChild(li) };
+    fact('Frog',who+' ('+short(d.player)+')',EX+'/address/'+d.player);
+    fact('Contract',short(d.contract),EX+'/address/'+d.contract);
+    fact('Pads opened',d.opened+' ('+d.risked+' risky)');
+    fact('Watchers the frog stepped on',String(d.exposed));
+    fact('Encrypted marsh handle',d.marshHandle.slice(0,10)+'…'+d.marshHandle.slice(-8));
+    $('b-verify').href=EX+'/address/'+d.contract+'#readContract';
+    $('b-player').href='/run?player='+d.player;
+
+    var t=$('txs'); t.textContent='';
+    if(!d.txs.length){ var li=el('li'); li.appendChild(el('span',null,d.logsOk?'No transaction found for this run in the range we can search.':'The transaction list could not be read right now. Reload in a minute.')); t.appendChild(li); var a=el('a',null,'Open the contract'); a.href=EX+'/address/'+d.contract; a.target='_blank'; a.rel='noopener'; li.appendChild(a) }
+    d.txs.forEach(function(x){ var li=el('li',x.kind==='MarshPublished'||x.kind==='Sealed'?'key':''); li.appendChild(el('span',null,x.label)); var a=el('a',null,x.hash.slice(0,10)+'…'+x.hash.slice(-6)); a.href=EX+'/tx/'+x.hash; a.target='_blank'; a.rel='noopener'; a.title='Open on Sepolia Etherscan'; li.appendChild(a); t.appendChild(li) });
+    $('tx-count').textContent=d.txs.length?d.txs.length+' transactions on Sepolia':'';
+    $('one').style.display='';
+  }
+
+  function showList(d){
+    var who=d.name||short(d.player);
+    document.title='Hood Up: runs of '+who; $('title').textContent='Runs of '+who;
+    $('lead').textContent='Every run this frog sealed on the current contract, with the proof of each one.';
+    $('l-title').textContent=who; $('l-count').textContent=d.runs.length+(d.runs.length===1?' run':' runs');
+    var t=$('l-rows'); t.textContent='';
+    if(!d.runs.length){ var tr=el('tr'), td=el('td','muted','No run yet.'); td.colSpan=7; tr.appendChild(td); t.appendChild(tr) }
+    d.runs.forEach(function(r){
+      var tr=el('tr'), over=r.status!=='active';
+      var a0=el('a','mono','#'+r.id); a0.href='/run?id='+r.id; var td0=el('td'); td0.appendChild(a0); tr.appendChild(td0);
+      var m=el('td',null,r.marsh); m.appendChild(el('span','when',r.at?new Date(r.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):'')); tr.appendChild(m);
+      var res=el('td'); res.appendChild(el('span','badge '+r.status,LABEL[r.status]||r.status)); tr.appendChild(res);
+      tr.appendChild(el('td','n',String(r.opened)));
+      tr.appendChild(el('td','n',over?multTxt(r.mult):'-'));
+      tr.appendChild(el('td','n x-s',r.stake!=null?num(r.stake):'hidden'));
+      var p=el('td','n'), a=el('a',null,'Proof'); a.href='/run?id='+r.id; p.appendChild(a); tr.appendChild(p);
+      t.appendChild(tr);
+    });
+    $('list').style.display='';
+  }
+
+  if(player) get('/api/run?player='+encodeURIComponent(player)).then(showList).catch(function(e){ fail(e.message==='error'?'This frog could not be read right now. Reload in a minute.':e.message) });
+  else if(id) get('/api/run?id='+encodeURIComponent(id)).then(showRun).catch(function(e){ fail(e.message==='error'?'This run could not be read right now. Reload in a minute.':e.message) });
+  else fail('Add a run number to the address, like /run?id=1, or open a run from the ladder.');
+})();
+</script></body></html>

@@ -50,6 +50,9 @@
     "api/admin.js": {
       "maxDuration": 30
     },
+    "api/run.js": {
+      "maxDuration": 20
+    },
     "api/config.js": {
       "maxDuration": 10
     }

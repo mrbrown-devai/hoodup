@@ -3,17 +3,17 @@
 <meta property="og:title" content="Hood Up ladder: Season 1"><meta property="og:description" content="The public Season 1 ladder of Hood Up, read live from the contract on Sepolia."><meta property="og:image" content="https://play.zfrog.xyz/assets/img/hero.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="/assets/site.css"></head><body>
 <main class="page"><div class="wrap"><h1>Season 1 ladder</h1>
-<p class="lead">Read live from the contract and ranked by mosquitos won: what each frog banked, minus what it staked. A stake is secret while a run is played and public once it ends.</p>
+<p class="lead">Read live from the contract and ranked by mosquitos won: what each frog banked, minus what it staked. A stake is secret while a run is played and public once it ends. Open "Proof" on any line to see that frog's runs, each with its onchain check and its transactions.</p>
 <div class="stat"><div><b id="s-players">…</b><span>frogs in the Pond</span></div><div><b id="s-runs">…</b><span>runs sealed onchain</span></div><div><b id="s-me">-</b><span>your rank</span></div></div>
-<table><thead><tr><th class="n">#</th><th>Frog</th><th class="n">Crossed</th><th class="n hide-s">Runs</th><th class="n">Mosquitos</th></tr></thead><tbody id="rows"><tr><td colspan="5" class="muted">Reading the ladder from the contract…</td></tr></tbody></table>
+<table><thead><tr><th class="n">#</th><th>Frog</th><th class="n">Crossed</th><th class="n hide-s">Runs</th><th class="n">Mosquitos</th><th class="n">Onchain</th></tr></thead><tbody id="rows"><tr><td colspan="6" class="muted">Reading the ladder from the contract…</td></tr></tbody></table>
 <p class="muted" style="margin-top:22px">X handles are typed by players and not verified. To claim a prize, a winner has to prove the handle is theirs. <a href="/prizes">How prizes work</a></p>
 <div class="cta" style="margin-top:22px"><a class="btn" href="/play">Play</a><a class="btn ghost" href="/profile" data-auth-cta>Sign in to compete for prizes</a></div></div></main>
 <script src="/assets/app.js"></script><script src="/assets/site.js"></script><script>
 var mine=window.HU?HU.address():null;
 fetch('/api/ladder').then(function(r){return r.json()}).then(function(d){
   if(!d.rows) throw 0; document.getElementById('s-players').textContent=d.players.toLocaleString('en-US'); document.getElementById('s-runs').textContent=d.runs.toLocaleString('en-US');
-  var t=document.getElementById('rows'); if(!d.rows.length){t.innerHTML='<tr><td colspan="5" class="muted">Nobody has finished a run yet. Be the first.</td></tr>';return}
+  var t=document.getElementById('rows'); if(!d.rows.length){t.innerHTML='<tr><td colspan="6" class="muted">Nobody has finished a run yet. Be the first.</td></tr>';return}
   renderLadder(t,d.rows,200,mine);
   if(mine){var i=d.rows.findIndex(function(r){return r.player.toLowerCase()===mine.toLowerCase()}); if(i>=0) document.getElementById('s-me').textContent='#'+(i+1);}
-}).catch(function(){document.getElementById('rows').innerHTML='<tr><td colspan="5" class="muted">The ladder could not be read right now. Try again in a minute.</td></tr>'});
+}).catch(function(){document.getElementById('rows').innerHTML='<tr><td colspan="6" class="muted">The ladder could not be read right now. Try again in a minute.</td></tr>'});
 </script></body></html>

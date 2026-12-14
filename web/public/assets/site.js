@@ -31,9 +31,9 @@
     rows.slice(0, limit).forEach(function (r, i) {
       var tr = document.createElement('tr'); if (mine && r.player.toLowerCase() === mine.toLowerCase()) tr.className = 'me';
       var cell = function (cls, txt) { var td = document.createElement('td'); if (cls) td.className = cls; td.textContent = txt; tr.appendChild(td); return td; };
-      cell('n', String(i + 1)); var nm = cell('', r.name || (r.player.slice(0, 6) + '…' + r.player.slice(-4)));
+      cell('n', String(i + 1)); var nm = cell('', ''); var pl = document.createElement('a'); pl.className = 'frog'; pl.href = '/run?player=' + r.player; pl.title = 'Runs and proofs of this frog'; pl.textContent = r.name || (r.player.slice(0, 6) + '…' + r.player.slice(-4)); nm.appendChild(pl);
       if (r.handle) { var a = document.createElement('a'); a.className = 'handle'; a.href = 'https://x.com/' + encodeURIComponent(r.handle); a.target = '_blank'; a.rel = 'noopener'; a.textContent = '@' + r.handle; a.title = 'X handle as typed by the player, not verified'; nm.appendChild(a); }
-      cell('n', String(r.arrivals)); cell('n hide-s', String(r.runs)); cell('n xp', (r.net > 0 ? '+' : '') + r.net.toLocaleString('en-US'));
+      cell('n', String(r.arrivals)); cell('n hide-s', String(r.runs)); cell('n xp', (r.net > 0 ? '+' : '') + r.net.toLocaleString('en-US')); var pf = cell('n', ''), pa = document.createElement('a'); pa.href = '/run?player=' + r.player; pa.textContent = 'Proof'; pf.appendChild(pa);
       tbody.appendChild(tr);
     });
   };

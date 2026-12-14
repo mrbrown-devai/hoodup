@@ -47,8 +47,8 @@
 <p class="muted small">You get 1 free game each time a friend you invited pays for their first run, and 1 free game a day when you share a result on X. Every reward is recorded onchain with both addresses, so a friend only counts once and inviting yourself gains nothing.</p></section>
 
 <section class="box"><div class="row"><h3>Run history</h3><span class="muted" id="h-count"></span></div>
-<div class="scroll"><table><thead><tr><th>Run</th><th>Marsh</th><th>Result</th><th class="n">Pads</th><th class="n">Payout</th><th class="n x-s">Stake</th><th class="n">Mosquitos</th></tr></thead><tbody id="h-rows"><tr><td colspan="7" class="muted">Loading your runs from the contract…</td></tr></tbody></table></div>
-<p class="muted small">Everything here is read from the contract. A stake is encrypted while its run is played, then opened and proven when the run ends.</p></section>
+<div class="scroll"><table><thead><tr><th>Run</th><th>Marsh</th><th>Result</th><th class="n">Pads</th><th class="n">Payout</th><th class="n x-s">Stake</th><th class="n">Mosquitos</th><th class="n">Proof</th></tr></thead><tbody id="h-rows"><tr><td colspan="8" class="muted">Loading your runs from the contract…</td></tr></tbody></table></div>
+<p class="muted small">Everything here is read from the contract. A stake is encrypted while its run is played, then opened and proven when the run ends. "Proof" opens the onchain check of a run and its transactions on Etherscan.</p></section>
 </div>
 
 <div>
@@ -100,7 +100,7 @@
 
   function history(c){
     var t=$('h-rows'), runs=c&&c.history; t.textContent='';
-    var line=function(txt){ var tr=el('tr'), td=el('td','muted',txt); td.colSpan=7; tr.appendChild(td); t.appendChild(tr) };
+    var line=function(txt){ var tr=el('tr'), td=el('td','muted',txt); td.colSpan=8; tr.appendChild(td); t.appendChild(tr) };
     if(!c) return line('Your runs could not be read from Sepolia right now. Reload in a minute.');
     if(!runs) return line('Your run history could not be read right now. Your totals above are correct.');
     if(!runs.length){ $('h-count').textContent=''; return line('No run yet. Your first one will show up here.') }
@@ -108,7 +108,7 @@
     var net=0, known=0, paid=0, done=0, best=0;
     runs.forEach(function(r){
       var tr=el('tr'), st=r.stake!=null?r.stake:stakeOf(r.id), over=r.status!=='active';
-      var a=el('td','mono','#'+r.id); tr.appendChild(a);
+      var a=el('td'), al=el('a','mono','#'+r.id); al.href='/run?id='+r.id; al.title='Proof of this run'; a.appendChild(al); tr.appendChild(a);
       var m=el('td'); m.textContent=r.marsh; var when=el('span','when',r.at?new Date(r.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'}):''); m.appendChild(when); tr.appendChild(m);
       var res=el('td'); res.appendChild(el('span','badge '+r.status,LABEL[r.status]||r.status)); tr.appendChild(res);
       tr.appendChild(el('td','n',String(r.opened)));
@@ -116,6 +116,7 @@
       tr.appendChild(el('td','n x-s',st?num(st):'hidden'));
       var g=null; if(st&&over){ g=Math.floor(st*r.mult/100)-st; net+=g; known++ }
       tr.appendChild(el('td','n '+(g==null?'':g>=0?'up':'down'),g==null?'-':(g>=0?'+':'')+num(g)));
+      var pr=el('td','n'), pl=el('a',null,over?'Proof':'Live'); pl.href='/run?id='+r.id; pr.appendChild(pl); tr.appendChild(pr);
       if(over){ done++; if(r.mult>0) paid++; if(r.mult>best) best=r.mult }
       t.appendChild(tr);
     });

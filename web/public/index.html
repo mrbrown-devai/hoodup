@@ -36,14 +36,14 @@
 
 <section><div class="wrap"><h2>Season 1</h2>
 <div class="stat"><div><b id="s-players">…</b><span>frogs in the Pond</span></div><div><b id="s-runs">…</b><span>runs sealed onchain</span></div></div>
-<table><thead><tr><th class="n">#</th><th>Frog</th><th class="n">Crossed</th><th class="n hide-s">Runs</th><th class="n">Mosquitos</th></tr></thead><tbody id="top"><tr><td colspan="5" class="muted">Reading the ladder from the contract…</td></tr></tbody></table>
+<table><thead><tr><th class="n">#</th><th>Frog</th><th class="n">Crossed</th><th class="n hide-s">Runs</th><th class="n">Mosquitos</th><th class="n">Onchain</th></tr></thead><tbody id="top"><tr><td colspan="6" class="muted">Reading the ladder from the contract…</td></tr></tbody></table>
 <p class="lead" style="margin:26px 0 0">The top 3 frogs of Season 1 share 1,000,000 $ZFROG and 1,000 $ZAMA.</p>
 <div class="cta" style="margin-top:28px"><a class="btn" href="/play">Play for free</a><a class="btn ghost" href="/profile" data-auth-cta>Sign in to compete for prizes</a><a class="btn ghost" href="/prizes">Prize pool</a></div></div></section>
 
 <script src="/assets/site.js"></script><script>
 fetch('/api/ladder').then(function(r){return r.json()}).then(function(d){
   if(!d.rows) throw 0; document.getElementById('s-players').textContent=d.players.toLocaleString('en-US'); document.getElementById('s-runs').textContent=d.runs.toLocaleString('en-US');
-  var t=document.getElementById('top'); if(!d.rows.length){t.innerHTML='<tr><td colspan="5" class="muted">Nobody has finished a run yet. The top of the ladder is open.</td></tr>';return}
+  var t=document.getElementById('top'); if(!d.rows.length){t.innerHTML='<tr><td colspan="6" class="muted">Nobody has finished a run yet. The top of the ladder is open.</td></tr>';return}
   renderLadder(t,d.rows,5,null);
-}).catch(function(){document.getElementById('top').innerHTML='<tr><td colspan="5" class="muted">The ladder could not be read right now.</td></tr>';document.getElementById('s-players').textContent='-';document.getElementById('s-runs').textContent='-'});
+}).catch(function(){document.getElementById('top').innerHTML='<tr><td colspan="6" class="muted">The ladder could not be read right now.</td></tr>';document.getElementById('s-players').textContent='-';document.getElementById('s-runs').textContent='-'});
 </script></body></html>

@@ -20,8 +20,8 @@ const RPC = 'https://ethereum-sepolia-rpc.publicnode.com', SEAL_HOP = 18000000n,
 const rpc = (method, params) => fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }).then(r => r.json()).then(j => { if (!j.result) throw new Error('rpc'); return BigInt(j.result); });
 async function tank(address, priceEth) {
   const price = parseEther(String(priceEth || '0'));
-  const [bal, price, tipRaw] = await Promise.all([rpc('eth_getBalance', [address, 'latest']), rpc('eth_gasPrice', []), rpc('eth_maxPriorityFeePerGas', []).catch(() => GWEI)]);
-  let tip = tipRaw > GWEI ? GWEI : tipRaw, max = price * 2n + tip; if (max > 60n * GWEI) max = 60n * GWEI;
+  const [bal, gas, tipRaw] = await Promise.all([rpc('eth_getBalance', [address, 'latest']), rpc('eth_gasPrice', []), rpc('eth_maxPriorityFeePerGas', []).catch(() => GWEI)]);
+  let tip = tipRaw > GWEI ? GWEI : tipRaw, max = gas * 2n + tip; if (max > 60n * GWEI) max = 60n * GWEI;
   const need = SEAL_HOP * max + price, perGame = RUN_GAS * max / 2n + price;
   const eth = v => Number(v) / 1e18;
   return { balance: eth(bal), perGame: eth(perGame), games: bal < need ? 0 : Number((bal - need) / (perGame > 0n ? perGame : 1n)) + 1, price: eth(price), suggest: eth(perGame * 10n + SEAL_HOP * max) };

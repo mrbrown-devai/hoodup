@@ -460,9 +460,17 @@ function openMarsh() {
     line(v.onchain === true ? 'ok' : 'bad', v.onchain === true ? 'Contract verifyRun(' + v.runId + ') returned true.' : v.onchain === false ? 'Contract verifyRun(' + v.runId + ') returned false.' : 'Onchain recheck not confirmed. Anyone can call verifyRun(' + v.runId + ') on the contract.');
     const links = document.createElement('div'); links.className = 'v links';
     const add = (href, txt, title) => { const a = document.createElement('a'); a.target = '_blank'; a.rel = 'noopener'; a.href = href; a.textContent = txt; if (title) a.title = title; links.appendChild(a); };
+    proofLink(box, v.runId, v.txs.length);
     add(v.contract, 'Contract'); v.txs.forEach((t, i) => add(t.url, 'tx ' + (i + 1), t.label)); box.appendChild(links);
     log(chk.ok && same ? 'marsh opened and rechecked' : 'marsh opened: recheck failed', chk.ok && same ? 'g' : 'r');
-  }).catch(e => { if (token !== G.runToken) return; box.textContent = ''; line('bad', 'Could not open the marsh yet. The run stays verifiable onchain.'); console.error(e); });
+  }).catch(e => { if (token !== G.runToken) return; box.textContent = ''; line('bad', 'Could not open the marsh yet. The run stays verifiable onchain.'); proofLink(box, Chain.runId, 0); console.error(e); });
+}
+// One clear way out of the result screen to the public proof page of the run: its onchain check and every transaction.
+function proofLink(box, runId, n) {
+  if (!ON() || !runId) return;
+  const a = document.createElement('a'); a.className = 'proof'; a.target = '_blank'; a.rel = 'noopener'; a.href = '/run?id=' + runId;
+  a.textContent = 'See the onchain proof of run #' + runId + (n ? ' (' + n + ' transactions on Etherscan)' : '');
+  box.appendChild(a);
 }
 // Onchain: wallet, session and seal, driven by the one main button.
 async function chainAction() {
@@ -571,7 +579,7 @@ async function openLadder() {
     rows.slice(0, 100).forEach((r, i) => {
       const row = document.createElement('div'); row.className = 'ld' + (Chain.account && r.player.toLowerCase() === Chain.account.toLowerCase() ? ' me' : '');
       const cell = (cls, txt) => { const e = document.createElement('span'); e.className = cls; e.textContent = txt; row.appendChild(e); return e; };
-      cell('rk', String(i + 1)); const nm = cell('nm', r.name || Chain.short(r.player));
+      cell('rk', String(i + 1)); const nm = cell('nm', ''); const pl = document.createElement('a'); pl.className = 'frog'; pl.href = '/run?player=' + r.player; pl.target = '_blank'; pl.rel = 'noopener'; pl.title = 'Runs and onchain proofs of this frog'; pl.textContent = r.name || Chain.short(r.player); nm.appendChild(pl);
       if (r.handle) { const a = document.createElement('a'); a.href = 'https://x.com/' + encodeURIComponent(r.handle); a.target = '_blank'; a.rel = 'noopener'; a.textContent = '@' + r.handle; a.title = 'X handle as typed by the player, not verified'; nm.appendChild(a); }
       cell('n', String(r.arrivals)); cell('n', String(r.runs)); cell('xp', (r.net > 0 ? '+' : '') + fmt(r.net)); box.appendChild(row);
     });
